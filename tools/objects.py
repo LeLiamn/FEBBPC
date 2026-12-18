@@ -10,6 +10,13 @@ gives the constant arguments of every call to it.
 - Copies: 0x080BFF98 (dst, src, size), the BIOS CpuFastSet wrapper 0x080BFA0C and CpuSet wrapper
   0x080BFA10 (src, dst, control).
 
+- Tables read in the code (TABLES below): the world map (0x080B5B80 reads a 128 x 86 tile area
+  in 32 x 32 blocks: 12 uncompressed 4bpp tile blocks at 0x08CE7818 and 12 tile maps at
+  0x08CE7848), and the 96 screen records at 0x08B91588 (0x0800B7F0: LZ77 tiles, a tile map drawn
+  by the ARM routine 0x0800043C, a 0x100-byte palette).
+- Tile maps: two header bytes (width - 1, height - 1), then width x height 16-bit entries (read
+  from the ARM routine 0x0800043C).
+
 Usage:
   py tools/objects.py ROM.gba        print a summary (tools/rommap.py uses regions())
 """
@@ -51,6 +58,20 @@ def script_size(rom, a):
     return None
 
 
+def tilemap_size(rom, a):
+    o = a - ROM_BASE
+    return 2 + 2 * (rom[o] + 1) * (rom[o + 1] + 1)
+
+
+# (table, entries, record size, slot, kind, size: a number, a list per entry, or "tilemap")
+TABLES = [
+    (0x08CE7818, 12, 4, 0, "graphics", [0x8000] * 8 + [0x5800] * 4),
+    (0x08CE7848, 12, 4, 0, "tilemap", "tilemap"),
+    (0x08B91588, 96, 12, 1, "tilemap", "tilemap"),
+    (0x08B91588, 96, 12, 2, "palette", 0x100),
+]
+
+
 def cpuset_bytes(ctrl):
     count = ctrl & 0x1FFFFF
     unit = 4 if ctrl & (1 << 26) else 2
@@ -86,6 +107,22 @@ def find(rom, calls):
             op, _, ptr = struct.unpack_from("<HHI", rom, p - ROM_BASE)
             if op in SCRIPT_OPS and script_size(rom, ptr):
                 todo.append(ptr)
+    # tables read in the code
+    for table, count, stride, slot, kind, size in TABLES:
+        for i in range(count):
+            a = struct.unpack_from("<I", rom, table + stride * i + 4 * slot - ROM_BASE)[0]
+            if size == "tilemap":
+                n = tilemap_size(rom, a)
+            elif isinstance(size, list):
+                n = size[i]
+            else:
+                n = size
+            add(a, n, kind)
+        add(table, count * stride, "table")
+    # tile maps drawn by the ARM routine (veneer 0x080C57B4: destination, source, tile base)
+    for a, t, r in calls:
+        if t == 0x080C57B4 and r[1] is not None and CODE_END <= r[1] < ROM_BASE + len(rom):
+            add(r[1], tilemap_size(rom, r[1]), "tilemap")
     # palettes and copies
     for a, t, r in calls:
         if t == 0x08001084 and r[0] is not None and r[2]:

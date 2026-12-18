@@ -25,7 +25,7 @@ import text  # noqa: E402
 
 ROM_BASE = 0x08000000
 KINDS = ["unknown", "header", "code", "literal", "switch", "compressed", "pointers", "padding",
-         "text", "sound", "script", "palette", "copy"]
+         "text", "sound", "script", "palette", "copy", "tilemap", "graphics", "table"]
 
 
 def main():
@@ -68,6 +68,27 @@ def main():
     known = text.regions(rom) + sound.regions(rom) + objects.regions(rom)
     for a, size, k in known:
         mark(a, size, KINDS.index(k.split(":")[0]))
+
+    # tile maps (docs/formats/objects.md): a pointed-at object whose header (width-1,
+    # height-1) gives a size that fills the space up to the next pointed-at address exactly
+    # (or up to 3 bytes of zero padding)
+    unknown_k = 0
+    targets = sorted(set(w for i, w in enumerate(words)
+                         if ROM_BASE <= w < ROM_BASE + n and kind[w - ROM_BASE] == unknown_k
+                         and kind[i * 4] in (0, 2, 3, 6)))
+    for j, t in enumerate(targets):
+        o = t - ROM_BASE
+        if o & 1:
+            continue
+        end = o
+        while end < n and kind[end] == unknown_k:
+            end += 1
+        if j + 1 < len(targets):
+            end = min(end, targets[j + 1] - ROM_BASE)
+        size = 2 + 2 * (rom[o] + 1) * (rom[o + 1] + 1)
+        e = o + size
+        if e <= end and end - e < 4 and not any(rom[e:end]):
+            mark(t, size, KINDS.index("tilemap"))
 
     # pointer tables
     i = 0
