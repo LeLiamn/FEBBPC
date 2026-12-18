@@ -45,16 +45,21 @@ tables read in the code):
 | Code (Thumb + ARM) | 707,640 | 4.2% |
 | Literal pools | 67,428 | 0.4% |
 | Switch tables | 11,488 | 0.1% |
-| BIOS-compressed streams (LZ77, RLE) | 7,051,339 | 42.0% |
+| BIOS-compressed streams (LZ77, RLE) | 7,095,518 | 42.3% |
 | Sound ([formats/sound.md](formats/sound.md)) | 4,659,560 | 27.8% |
 | Text ([formats/text.md](formats/text.md)) | 632,597 | 3.8% |
-| Uncompressed tiles (world map) | 352,256 | 2.1% |
-| Tile maps | 192,940 | 1.2% |
-| Task scripts, palettes, copies, tables ([formats/objects.md](formats/objects.md)) | 85,547 | 0.5% |
-| Pointer tables | 57,468 | 0.3% |
-| Padding | 156,216 | 0.9% |
-| Unused space (repeating filler) | 1,114,368 | 6.6% |
-| Unknown | 1,688,177 | 10.1% |
+| Uncompressed tiles (world map, map tile animations) | 535,496 | 3.2% |
+| Sprite animations ([formats/sprites.md](formats/sprites.md)) | 204,528 | 1.2% |
+| Chapter events ([formats/events.md](formats/events.md)) | 172,812 | 1.0% |
+| Tile maps | 194,376 | 1.2% |
+| Record tables ([formats/tables.md](formats/tables.md)) | 51,373 | 0.3% |
+| Task scripts ([formats/objects.md](formats/objects.md)) | 47,608 | 0.3% |
+| Palettes | 46,232 | 0.3% |
+| Plain copies | 2,035 | 0.0% |
+| Pointer tables | 41,100 | 0.2% |
+| Padding | 127,266 | 0.8% |
+| Unused space (filler) | 1,254,968 | 7.5% |
+| Unknown | 924,999 | 5.5% |
 
 ### The code block
 
@@ -88,31 +93,30 @@ tables read in the code):
   and no code or table points into it. The same pattern fills 66 KB near the end of the ROM.
   It is filler left in free space, not game data.
 
-### What is left (1.7 MB)
+### What is left (0.9 MB)
 
-Most of it is reached through pointer tables whose consumers are still to read. The biggest
-families, by table:
+Solved since the first pass: the 282 KB block at `0x085744DC` (world map tiles and screen tile
+maps), the uncompressed tiles at `0x08379B4C` (map tile animations, reached from the chapter
+assets), the sprite scripts and frames behind `0x08BCC060`, `0x08BD0C48` and the like, the
+high-entropy runs (LZ77 streams reached from inside other streams), and two link-cable
+programs.
 
-| Table | Entries | Used by | What the targets look like |
-|---|---:|---|---|
-| `0x08B91588` | 288 | `0x0800B874` | per-chapter assets: LZ77 streams mixed with uncompressed data (e.g. `0x085744DC`, 282 KB of 16-bit tile entries) |
-| `0x08C9D174` | 198 | `0x0806D574` | pairs: an LZ77 stream and a table of 16-bit offsets |
-| `0x08CEF788` | 170 | | pairs: a small header + 16-bit tile entries, and a shared object |
-| `0x08BB7280` | 99 | `0x0806877C`, `0x080591BC` | small records of signed offsets (sprite layouts?) |
-| `0x08B97100` | 95 | `0x08039970` | 32-bit records |
-| `0x08BCC060`, `0x08BD0C48`, `0x08BAD8F0`-`0x08BB1130` (4 x 64), `0x08BBB5C0`, ... | 41-95 each | functions around `0x0805C000`-`0x08062000` | byte-packed animation-like records |
+Still to read, from the largest:
 
-- Uncompressed graphics at `0x08379B4C`-`0x083AB554` (about 200 KB, right after a run of
-  small LZ77 streams). Its zero pixels were first taken for padding. No code literal, table
-  word or pointer inside a stream reaches it directly: the loader computes the address some
-  other way (to find).
-- High-entropy runs around `0x08E13D74`, `0x08E6382C`, `0x08F6A42E`: another compression, to
-  find through their users.
+- Uncompressed tiles reached through command streams around `0x08CEF000`-`0x08CF0D00`, read
+  by `0x080BC30C` and its neighbours (ending/credit-like scenes): e.g. `0x08659CDC`,
+  `0x0865E1C4`, `0x086626A8` (0x4000 bytes each, in two 0x2000 halves).
+- The pairs of table `0x08C9D174` (an LZ77 stream and a table of 16-bit offsets,
+  `0x0806D574`), records of table `0x08B97100` (`0x08039970`), `0x08BB7280`
+  (`0x0806877C`, `0x080591BC`).
+- Event data not read yet: movement step lists (opcodes `0x25`, `0x28`, `0x2B`, `0x2C`) and
+  text lists in front of some scripts.
+- The meanings of the fields of the record tables (stats, growths...).
+- Many small runs (under 1 KB) between known objects.
 
 ## Next
 
-- Link the graphics to their palettes and to the code that loads them (who passes each pointer
-  to the LZ77 routine).
-- Find the sound driver and the sample, instrument and song headers.
-- Find the reader of the high-entropy block at `0x08AEAE8C`.
+- Link the graphics to their palettes and to the code that loads them, to export real images
+  instead of grey previews.
+- Read the families above.
 - Split the code block into modules (`progress/code_map.json`).

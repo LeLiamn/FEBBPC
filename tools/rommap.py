@@ -164,6 +164,23 @@ def main():
             mark(ROM_BASE + i * chunk, (j - i) * chunk, KINDS.index("unused"), only_unknown=False)
         i = max(j, i + 1)
 
+    # streams nothing points at, kept when they fill a whole unclassified run exactly (up to
+    # 15 zero bytes of alignment): e.g. the two copies of a link-cable program at 0x08CF0F80 and
+    # 0x08CFA4A0, which decompress to GBA start-up code
+    for st in streams:
+        o = st["addr"] - ROM_BASE
+        e = o + st["packed"]
+        if st["addr"] in used_set or kind[o] or (o and not kind[o - 1]):
+            continue
+        if any(kind[o:e]):
+            continue
+        f = e
+        while f < n and not kind[f] and f - e < 16 and not rom[f]:
+            f += 1
+        if f < n and not kind[f]:
+            continue
+        mark(st["addr"], st["packed"], KINDS.index("compressed"))
+
     # more filler: runs of 1 KB or more of unclassified bytes where 90%+ of the bytes are
     # near 0x00 or 0xFF (at most 1 bit set or cleared) and that no code literal or pointer
     # table word points into. All of them sit after 0x08F00000, among the filler blocks.
