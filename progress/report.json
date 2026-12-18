@@ -1,0 +1,28 @@
+{
+  "unit": "bytes",
+  "version": "us",
+  "code": {
+    "total": 16777216,
+    "matching": 0,
+    "non_matching": 0
+  },
+  "functions": {
+    "matching": 0
+  },
+  "layout": "treemap",
+  "areas": [
+    {
+      "name": "(not mapped yet)",
+      "description": "Whole ROM: code and data not yet told apart. Range 0x08000000-0x09000000; 0 function(s) decompiled",
+      "code": {
+        "total": 16777216,
+        "matching": 0,
+        "non_matching": 0
+      },
+      "decompiled_functions": {
+        "count": 0,
+        "matching": 0
+      }
+    }
+  ]
+}

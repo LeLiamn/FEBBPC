@@ -1,0 +1,40 @@
+# Sends progress/report.json to decompilati.onl when it changes on the main branch.
+#
+# The report is generated locally with `py tools/progress.py <your ROM>` (it needs the ROM,
+# which never goes into this repository) and committed with the change it measures.
+#
+# Setup: add the project's API key as a repository secret named DECOMP_API_KEY
+# (Settings > Secrets and variables > Actions). Never put the key in a file of the repository.
+# Without the secret, the step is skipped.
+name: Progress report
+
+on:
+  push:
+    branches: [main, claude/upbeat-sagan-otkcu1]
+    paths: [progress/report.json, .github/workflows/progress.yml]
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      DECOMP_API_KEY: ${{ secrets.DECOMP_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate report
+        run: python3 -c "import json; json.load(open('progress/report.json'))"
+
+      - name: Send progress to decompilati.onl
+        if: env.DECOMP_API_KEY != ''
+        env:
+          BASE: https://decompilati.onl
+        run: |
+          MSG=$(git log -1 --pretty=%s | python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read().strip()))")
+          # Without --fail, so the site's error message ({"error": "..."}) shows in the log.
+          CODE=$(curl -sS -o response.json -w "%{http_code}" -X POST "$BASE/api/v1/progress?commit=$GITHUB_SHA&message=$MSG" \
+            -H "Authorization: Bearer $DECOMP_API_KEY" \
+            -H "Content-Type: application/json" \
+            --data @progress/report.json)
+          echo "HTTP $CODE"; cat response.json; echo
+          if [ "$CODE" -ge 400 ]; then echo "::error::decompilati.onl HTTP $CODE: $(head -c 500 response.json)"; exit 1; fi

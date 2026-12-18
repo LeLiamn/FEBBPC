@@ -26,7 +26,7 @@ from the player's own cartridge dump.
 | ROM images | USA `AE7E` rev 0 identified (header checked, 16 MB, FRAM save). Japan and Europe: not dumped yet ([docs/rom.md](docs/rom.md)) |
 | Compiler | Not identified yet: the ROM holds no compiler string, it will be told from the code's shape. agbcc is allowed for matching ([docs/cleanroom.md](docs/cleanroom.md)) |
 | Data formats | Not started |
-| Decompilation | Not started |
+| Decompilation | Not started. Progress is sent to [decompilati.onl](https://decompilati.onl) (`progress/report.json`, one version per release) |
 | PC port | Not started. The GBA is a new platform for UPP: what it needs is in [docs/launcher.md](docs/launcher.md), the memory model in [docs/port.md](docs/port.md) |
 
 ## Getting started
@@ -40,6 +40,7 @@ from the player's own cartridge dump.
 | Tool | Purpose |
 |---|---|
 | `tools/rom_info.py` | Cartridge header (title, game code, region, version, header check), entry point, save chip, CRC32 / MD5 / SHA-1 |
+| `tools/progress.py` | Build `progress/report.json` in the decompilati.onl format from the tagged functions in `src/` and the areas in `progress/code_map.json` |
 
 ## Documentation
 

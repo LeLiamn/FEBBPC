@@ -11,6 +11,9 @@ State on 2026-12-18. Update this page as steps are done.
 - `tools/rom_info.py`: the USA release (`AE7E` rev 0) is identified ([rom.md](rom.md)).
 - The PC memory model is planned ([port.md](port.md)), and the first request for a GBA platform
   has been sent to UPP ([launcher.md](launcher.md)).
+- Progress tracking: `tools/progress.py` writes `progress/report.json` (version `us`), and the
+  `Progress report` workflow sends it to decompilati.onl (needs the `DECOMP_API_KEY` repository
+  secret). The code total is the whole ROM until the ROM map splits code from data.
 
 ## Next
 
@@ -22,7 +25,7 @@ State on 2026-12-18. Update this page as steps are done.
 4. **Build agbcc locally** in `compilers/` (never committed), and set up a script that compiles
    one function and compares it with the ROM bytes, from the start (the lesson from SW2EPC).
 5. **Tools:** a Thumb/ARM disassembler for quick looks, a ROM map (code, data, padding), and
-   `progress.py` / `badges.py` adapted from SW2EPC.
+   `badges.py` adapted from SW2EPC, and a real `progress/code_map.json`.
 6. **Ghidra in headless mode** on the ROM (ARM:LE:32:v4t, base `0x08000000`) as a rough draft,
    never published as is.
 7. **Map the code**: the start-up code, interrupt handlers, main loop, the SDK libraries (sound,
