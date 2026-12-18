@@ -19,9 +19,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gbacomp  # noqa: E402
+import sound  # noqa: E402
+import text  # noqa: E402
 
 ROM_BASE = 0x08000000
-KINDS = ["unknown", "header", "code", "literal", "switch", "compressed", "pointers", "padding"]
+KINDS = ["unknown", "header", "code", "literal", "switch", "compressed", "pointers", "padding",
+         "text", "sound"]
 
 
 def main():
@@ -59,6 +62,11 @@ def main():
     used = [s for s in streams if s["addr"] in ptrs]
     for s in used:
         mark(s["addr"], s["packed"], 5)
+
+    # formats read by a checked decoder (docs/formats/)
+    known = text.regions(rom) + sound.regions(rom)
+    for a, size, k in known:
+        mark(a, size, KINDS.index(k.split(":")[0]))
 
     # pointer tables
     i = 0
