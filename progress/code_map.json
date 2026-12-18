@@ -1,10 +1,10 @@
 {
-  "comment": "Code areas for tools/progress.py. Ranges are ROM addresses, end excluded. The code and the data are not told apart yet: one area covers the whole ROM until the ROM map (docs/roadmap.md, step 5) splits it.",
+  "comment": "Code areas for tools/progress.py. Ranges are ROM addresses, end excluded. The code block was found by tools/codemap.py (docs/rommap.md); it is not split into modules yet.",
   "areas": [
     {
-      "name": "(not mapped yet)",
-      "description": "Whole ROM: code and data not yet told apart.",
-      "range": ["08000000", "09000000"]
+      "name": "(code, not split into modules yet)",
+      "description": "The main code block found by following the control flow (docs/rommap.md).",
+      "range": ["080000C0", "080C57D8"]
     }
   ]
 }

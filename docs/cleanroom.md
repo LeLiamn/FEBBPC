@@ -35,6 +35,13 @@ When a name, a layout or a format is found here, the commit or the doc says how 
   and built locally (`compilers/`, ignored by git), never committed. Only the compiler is used,
   not the decompilation projects that ship it.
 
+## Model knowledge
+
+The assistant that writes much of this project was trained on public text, which may include
+ROM-hacking notes about these games. That knowledge is not used as a source: an address, a
+format or a name only enters this repository once it has been found again in the player's dump,
+and the doc or commit says how (a scan, a disassembly, a test run).
+
 ## Exposure log
 
 Anything seen from a forbidden source, so that nobody mistakes it for our own findings.

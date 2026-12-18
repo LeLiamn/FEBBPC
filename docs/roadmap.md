@@ -15,6 +15,10 @@ State on 2026-12-18. Update this page as steps are done.
   `Progress report` workflow sends it to decompilati.onl (needs the `DECOMP_API_KEY` repository
   secret). The code total is the whole ROM until the ROM map splits code from data.
 
+- ROM map ([rommap.md](rommap.md)): BIOS-compressed streams, the code block (6,918 functions,
+  97% of it accounted for), pointer tables; the compressed streams can be extracted
+  (`tools/extract.py`). The progress report now counts the real code block.
+
 ## Next
 
 1. **Check the USA dump against No-Intro** (CRC32 / SHA-1 in [rom.md](rom.md)).
@@ -24,8 +28,9 @@ State on 2026-12-18. Update this page as steps are done.
    literal pools, interworking stubs. Write it up in `docs/code.md`.
 4. **Build agbcc locally** in `compilers/` (never committed), and set up a script that compiles
    one function and compares it with the ROM bytes, from the start (the lesson from SW2EPC).
-5. **Tools:** a Thumb/ARM disassembler for quick looks, a ROM map (code, data, padding), and
-   `badges.py` adapted from SW2EPC, and a real `progress/code_map.json`.
+5. **Data:** link graphics to palettes and loaders, decode the sound (driver, samples, songs),
+   find the reader of the high-entropy block at `0x08AEAE8C` ([rommap.md](rommap.md)), and
+   `badges.py` adapted from SW2EPC.
 6. **Ghidra in headless mode** on the ROM (ARM:LE:32:v4t, base `0x08000000`) as a rough draft,
    never published as is.
 7. **Map the code**: the start-up code, interrupt handlers, main loop, the SDK libraries (sound,

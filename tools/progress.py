@@ -9,8 +9,10 @@ Usage:
 
 How it counts:
 - The code areas and their ranges come from progress/code_map.json (ROM addresses, end
-  excluded). Until the code and the data are told apart, it holds one area covering the whole
-  ROM, so the percentages start very low on purpose.
+  excluded).
+- The data numbers come from build/rommap.json (made by tools/rommap.py from the same ROM):
+  everything outside the code block is data, and a byte is "done" when a checked reader
+  accounts for it (a BIOS-compressed stream that decodes, or padding). See docs/rommap.md.
 - Every decompiled function in src/ carries a tag right before it:
       /* 0x08012345, 124 bytes */                     decompiled, not matching
       /* 0x08012345, 124 bytes, matching */           recompiles byte for byte
@@ -26,6 +28,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP = os.path.join(ROOT, "progress", "code_map.json")
+ROMMAP = os.path.join(ROOT, "build", "rommap.json")
 OUT = os.path.join(ROOT, "progress", "report.json")
 SRC = os.path.join(ROOT, "src")
 
@@ -83,6 +86,22 @@ def sum_code(areas):
     return total
 
 
+def data_numbers(rom_size):
+    if not os.path.exists(ROMMAP):
+        sys.exit("build/rommap.json is missing: run tools/gbacomp.py scan, tools/codemap.py and "
+                 "tools/rommap.py first (docs/rommap.md)")
+    with open(ROMMAP, encoding="utf-8") as f:
+        rm = json.load(f)
+    lo, hi = rm["code_block"]
+    done = 0
+    for a, size, kind in rm["runs"]:
+        if kind in ("compressed", "padding"):
+            # only what lies outside the code block
+            inside = max(0, min(a + size, hi) - max(a, lo))
+            done += size - inside
+    return {"total": rom_size - (hi - lo), "done": done}
+
+
 def build_report(rom_path):
     with open(rom_path, "rb") as f:
         sha1 = hashlib.sha1(f.read()).hexdigest()
@@ -97,6 +116,7 @@ def build_report(rom_path):
         "unit": "bytes",
         "version": version,
         "code": sum_code(areas),
+        "data": data_numbers(len(open(rom_path, "rb").read())),
         "functions": {"matching": sum(1 for f in funcs if f[2])},
         "layout": "treemap",
         "areas": areas,

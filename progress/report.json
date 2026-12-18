@@ -2,9 +2,13 @@
   "unit": "bytes",
   "version": "us",
   "code": {
-    "total": 16777216,
+    "total": 808728,
     "matching": 0,
     "non_matching": 0
+  },
+  "data": {
+    "total": 15968296,
+    "done": 6681757
   },
   "functions": {
     "matching": 0
@@ -12,10 +16,10 @@
   "layout": "treemap",
   "areas": [
     {
-      "name": "(not mapped yet)",
-      "description": "Whole ROM: code and data not yet told apart. Range 0x08000000-0x09000000; 0 function(s) decompiled",
+      "name": "(code, not split into modules yet)",
+      "description": "The main code block found by following the control flow (docs/rommap.md). Range 0x080000C0-0x080C57D8; 0 function(s) decompiled",
       "code": {
-        "total": 16777216,
+        "total": 808728,
         "matching": 0,
         "non_matching": 0
       },
