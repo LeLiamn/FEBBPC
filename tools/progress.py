@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP = os.path.join(ROOT, "progress", "code_map.json")
 ROMMAP = os.path.join(ROOT, "build", "rommap.json")
 # kinds of tools/rommap.py whose bytes are read by a checked reader (docs/rommap.md)
-DONE_KINDS = ("compressed", "padding", "text", "sound", "script", "palette", "copy", "tilemap", "graphics", "table", "unused", "event")
+DONE_KINDS = ("compressed", "padding", "text", "sound", "script", "palette", "copy", "tilemap", "graphics", "table", "unused", "event", "sprite")
 OUT = os.path.join(ROOT, "progress", "report.json")
 SRC = os.path.join(ROOT, "src")
 
