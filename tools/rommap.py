@@ -11,6 +11,7 @@ Usage:
 """
 
 import argparse
+import bisect
 import collections
 import json
 import os
@@ -162,6 +163,28 @@ def main():
         if j - i >= 16:
             mark(ROM_BASE + i * chunk, (j - i) * chunk, KINDS.index("unused"), only_unknown=False)
         i = max(j, i + 1)
+
+    # more filler: runs of 1 KB or more of unclassified bytes where 90%+ of the bytes are
+    # near 0x00 or 0xFF (at most 1 bit set or cleared) and that no code literal or pointer
+    # table word points into. All of them sit after 0x08F00000, among the filler blocks.
+    popcount = [bin(i).count("1") for i in range(256)]
+    real = sorted(set(w for i, w in enumerate(words)
+                      if ROM_BASE <= w < ROM_BASE + n and kind[i * 4] in (3, 6)))
+    i = 0
+    while i < n:
+        if kind[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and not kind[j]:
+            j += 1
+        if j - i >= 1024:
+            near = sum(1 for b in rom[i:j] if popcount[b] >= 7 or popcount[b] <= 1)
+            k = bisect.bisect_left(real, ROM_BASE + i)
+            pointed = k < len(real) and real[k] < ROM_BASE + j
+            if near >= 0.9 * (j - i) and not pointed:
+                mark(ROM_BASE + i, j - i, KINDS.index("unused"))
+        i = j
 
     # runs
     runs = []
