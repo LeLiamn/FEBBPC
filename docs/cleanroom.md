@@ -27,12 +27,13 @@ what counts as a source, and logs what was seen anyway.
 When a name, a layout or a format is found here, the commit or the doc says how it was found
 (disassembly, a data dump, a test run).
 
-## Open question
+## Decisions
 
-- **The matching compiler.** The original compiler is Nintendo's SDK build of GCC for ARM, which is
-  not available. The usual stand-in is a rebuild made by the GBA decompilation community. It is a
-  tool, not work on this game, but its decision is up to the project owner. Until it is settled,
-  the decompilation stays non-matching.
+- **2026-12-18, the matching compiler.** The original compiler is Nintendo's SDK build of GCC for
+  ARM, which is not available. The project owner allows **agbcc**, the rebuild of that compiler
+  made by the GBA decompilation community: it is a tool, not work on this game. It is downloaded
+  and built locally (`compilers/`, ignored by git), never committed. Only the compiler is used,
+  not the decompilation projects that ship it.
 
 ## Exposure log
 

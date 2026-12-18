@@ -24,7 +24,7 @@ from the player's own cartridge dump.
 | Area | State |
 |---|---|
 | ROM images | USA `AE7E` rev 0 identified (header checked, 16 MB, FRAM save). Japan and Europe: not dumped yet ([docs/rom.md](docs/rom.md)) |
-| Compiler | Not identified yet: the ROM holds no compiler string, it will be told from the code's shape |
+| Compiler | Not identified yet: the ROM holds no compiler string, it will be told from the code's shape. agbcc is allowed for matching ([docs/cleanroom.md](docs/cleanroom.md)) |
 | Data formats | Not started |
 | Decompilation | Not started |
 | PC port | Not started. The GBA is a new platform for UPP: what it needs is in [docs/launcher.md](docs/launcher.md), the memory model in [docs/port.md](docs/port.md) |
