@@ -1,0 +1,31 @@
+# No game files in the repository: no ROM, no save, no extracted asset
+rom/
+*.gba
+*.agb
+*.bin
+*.sav
+*.srm
+*.zip
+*.7z
+
+# Files extracted from a ROM
+extracted/
+
+# Third-party compilers and tools (downloaded locally, never committed)
+compilers/
+/Matching/
+/ghidra_*/
+*.gpr
+*.rep/
+
+# Build outputs
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Private working notes (kept local)
+CLAUDE.md
+.claude/
