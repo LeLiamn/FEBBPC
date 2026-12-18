@@ -25,7 +25,7 @@ import text  # noqa: E402
 
 ROM_BASE = 0x08000000
 KINDS = ["unknown", "header", "code", "literal", "switch", "compressed", "pointers", "padding",
-         "text", "sound", "script", "palette", "copy", "tilemap", "graphics", "table"]
+         "text", "sound", "script", "palette", "copy", "tilemap", "graphics", "table", "unused"]
 
 
 def main():
@@ -60,9 +60,28 @@ def main():
         streams = json.load(open(args.streams))
     except FileNotFoundError:
         streams = gbacomp.scan(rom)
-    used = [s for s in streams if s["addr"] in ptrs]
+    # a stream counts when something points at it: a word of the ROM, or a word inside a
+    # stream already counted once decompressed (animation scripts point at their sheets this
+    # way); repeat until no new stream is reached
+    by_addr = {s["addr"]: s for s in streams}
+    used_set = set()
+    inner = set()
+    while True:
+        new = [a for a in by_addr if a not in used_set and (a in ptrs or a in inner)]
+        if not new:
+            break
+        for a in new:
+            used_set.add(a)
+            s = by_addr[a]
+            fn = gbacomp.lz77 if s["kind"] == "lz77" else gbacomp.rle
+            data, _ = fn(rom, a - ROM_BASE)
+            for v in struct.unpack_from("<%dI" % (len(data) // 4), data):
+                if ROM_BASE <= v < ROM_BASE + n:
+                    inner.add(v)
+    used = [by_addr[a] for a in sorted(used_set)]
     for s in used:
         mark(s["addr"], s["packed"], 5)
+    ptrs |= inner
 
     # formats read by a checked decoder (docs/formats/)
     known = text.regions(rom) + sound.regions(rom) + objects.regions(rom)
@@ -75,7 +94,8 @@ def main():
     unknown_k = 0
     targets = sorted(set(w for i, w in enumerate(words)
                          if ROM_BASE <= w < ROM_BASE + n and kind[w - ROM_BASE] == unknown_k
-                         and kind[i * 4] in (0, 2, 3, 6)))
+                         and kind[i * 4] in (0, 2, 3, 6))
+                     | set(v for v in inner if kind[v - ROM_BASE] == unknown_k))
     for j, t in enumerate(targets):
         o = t - ROM_BASE
         if o & 1:
@@ -114,6 +134,28 @@ def main():
             i = j
         else:
             i += 1
+
+    # unused space: 0x08D00000-0x08E00000 repeats a 16 KB pattern (96% of the bytes equal 16 KB
+    # later), mostly 0x00/0xFF with flipped bits, and nothing points into it. Elsewhere, runs of
+    # 4 KB or more of unclassified bytes that match the same pattern (80%+ per 256 bytes) are
+    # the same filler.
+    pattern = rom[0xD04000:0xD08000]
+    chunk = 256
+    good = []
+    for o in range(0, n, chunk):
+        if any(kind[o:o + chunk]) and not all(k in (0, 7) for k in kind[o:o + chunk]):
+            good.append(False)
+            continue
+        ref = pattern[o % 0x4000:o % 0x4000 + chunk]
+        good.append(sum(1 for x, y in zip(rom[o:o + chunk], ref) if x == y) >= 0.8 * chunk)
+    i = 0
+    while i < len(good):
+        j = i
+        while j < len(good) and good[j]:
+            j += 1
+        if j - i >= 16:
+            mark(ROM_BASE + i * chunk, (j - i) * chunk, KINDS.index("unused"), only_unknown=False)
+        i = max(j, i + 1)
 
     # runs
     runs = []

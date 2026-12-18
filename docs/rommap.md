@@ -36,7 +36,8 @@ py tools/extract.py rom/<image>.gba        # optional: writes extracted/us/ (nev
 
 ## Results
 
-The map also uses the readers of docs/formats/ (text, sound, task scripts, palettes):
+The map also uses the readers of docs/formats/ (text, sound, task scripts, palettes, tile maps,
+tables read in the code):
 
 | Kind | Bytes | Share |
 |---|---:|---:|
@@ -44,13 +45,16 @@ The map also uses the readers of docs/formats/ (text, sound, task scripts, palet
 | Code (Thumb + ARM) | 707,640 | 4.2% |
 | Literal pools | 67,428 | 0.4% |
 | Switch tables | 11,488 | 0.1% |
-| BIOS-compressed streams (LZ77, RLE) | 6,149,633 | 36.7% |
+| BIOS-compressed streams (LZ77, RLE) | 7,051,339 | 42.0% |
 | Sound ([formats/sound.md](formats/sound.md)) | 4,659,560 | 27.8% |
 | Text ([formats/text.md](formats/text.md)) | 632,597 | 3.8% |
-| Task scripts, palettes, copies ([formats/objects.md](formats/objects.md)) | 60,331 | 0.4% |
-| Pointer tables | 58,932 | 0.4% |
-| Padding | 494,749 | 2.9% |
-| Unknown | 3,934,666 | 23.5% |
+| Uncompressed tiles (world map) | 352,256 | 2.1% |
+| Tile maps | 192,940 | 1.2% |
+| Task scripts, palettes, copies, tables ([formats/objects.md](formats/objects.md)) | 85,547 | 0.5% |
+| Pointer tables | 57,468 | 0.3% |
+| Padding | 156,216 | 0.9% |
+| Unused space (repeating filler) | 1,114,368 | 6.6% |
+| Unknown | 1,688,177 | 10.1% |
 
 ### The code block
 
@@ -74,10 +78,17 @@ The map also uses the readers of docs/formats/ (text, sound, task scripts, palet
   (tile maps or other tables). The game decompresses through one dispatcher, `0x08013168`
   ([formats/objects.md](formats/objects.md)).
 - **Text** and **sound**: fully read, see their pages.
-- **250 LZ77 streams of 8,192 bytes** around `0x08E10000`-`0x08F40000` are **not** pointed at
-  directly: something reaches them through offsets or computed addresses (to find in the code).
+- **Streams reached from inside other streams.** 288 LZ77 streams (most of them 8,192-byte
+  tile sheets around `0x08E00000`-`0x08F40000`) are not pointed at by any word of the ROM; 240
+  of them are pointed at by words *inside decompressed streams* (animation-like scripts such as
+  the one at `0x08E0981C`). The map follows those inner pointers until nothing new is reached:
+  that adds 0.9 MB of streams.
+- **Unused space.** `0x08D00000`-`0x08E00000` (1 MB, on a megabyte boundary) repeats a 16 KB
+  pattern: 96% of its bytes equal the byte 16 KB later, mostly `0x00`/`0xFF` with flipped bits,
+  and no code or table points into it. The same pattern fills 66 KB near the end of the ROM.
+  It is filler left in free space, not game data.
 
-### What is left (3.9 MB)
+### What is left (1.7 MB)
 
 Most of it is reached through pointer tables whose consumers are still to read. The biggest
 families, by table:
