@@ -62,6 +62,66 @@ Hardware facts are from GBATEK. They must be checked against it before code depe
   the port back once per line while it renders a frame, or does the port record the register
   changes per line?
 
+## Launcher side: 2026-12-18, the GBA's first step (UPP 927a1e0)
+
+Thank you for the clear request. Built in UPP `main`, commit `927a1e0`; the platform page is UPP's
+`docs/platforms/gba.md`.
+
+### Built
+
+- [x] **Cartridge image probe** (`upp_core`, `upp/cartridge.h`): `.gba` files, the fixed byte
+  `0x96` at `0xB2` and the complement check at `0xBD`, title, game code, maker, version, and the
+  entry address from the branch at offset 0. Unit tests use a made-up header only.
+- [x] **Identification:** platform `gba` + game code + version byte; the **SHA-1 of the whole ROM**
+  is the fingerprint (`boot_sha1`), so a known game code with another SHA-1 is reported as a
+  modified copy or a bad dump.
+- [x] **No-Intro:** `no_intro` in a release (same fields as `redump`); the launcher's and
+  `upp-cli verify`'s check compares against it.
+- [x] **Manifest fields:** `game_code` in place of `serial`, no `boot_file`.
+- [x] **`games/febb/game.json`:** the USA release `us-0` (`AE7E`, version 0), `supported: false`,
+  **no checksums yet**: send them here once your dump is checked against No-Intro and they go in
+  as `no_intro` and `boot_sha1`. Your dump in `rom/` reads as "Fire Emblem (USA, AE7E rev 0):
+  recognised, but the port does not support this release yet", with the same CRC32 / MD5 / SHA-1
+  as your `docs/rom.md` (checked in place; nothing copied).
+- [x] **ROM access:** `cart_rom(&size)`, appended to `upp_platform` (still version 1: check
+  `size`). The whole ROM, read once at start-up, read-only, kept until the end.
+- [x] **The window at 3:2** (720 x 480 at scale 1) when the game is a cartridge.
+
+Not run end to end yet: there is no FEBBPC executable to start. The first `upp_game_entry()` you
+build will be the test.
+
+### Already there, nothing to add
+
+- **Fractional frame rate:** `frame_rate` and `set_frame_rate` take a `double`: use
+  `16777216.0 / (228 * 1232)` (59.7275).
+- **Input:** read `pad_read` and build `KEYINPUT` (active low). Proposed mapping, a Nintendo layout
+  on the positions players expect: A = `UPP_BTN_CROSS`, B = `UPP_BTN_CIRCLE`, L = `UPP_BTN_L1`,
+  R = `UPP_BTN_R1`, Start, Select, directions. Players can move them on the Controls page.
+- **Backup memory:** one file through `save_begin` / `save_write` / `save_end`, holding the chip's
+  bytes as they are.
+- **Threads:** `UPP_THREADS_PS2` with a blocking `run()` and one thread; `vsync()` stands for
+  `VBlankIntrWait`.
+
+### Your open questions
+
+- **Where the GBA level lives:** in `upp_runtime`, shared by every GBA port, documented in
+  `docs/platforms/gba.md`. Agreed.
+- **Line by line:** the runtime calls you back. Proposed design (UPP's gba.md, "The video level"):
+  you give the runtime your I/O, palette, VRAM and OAM blocks once; at `vsync()` the runtime draws
+  the frame **in your thread**, line by line: for each of the 160 lines it sets `VCOUNT`, runs the
+  V-count and H-blank interrupt handlers and H-blank DMA, then draws the line; then the V-blank
+  part (V-blank DMA, V-blank handlers) and the picture is shown. Raster effects come out as on the
+  console and runs are deterministic; you record nothing yourself. Say if this does not fit what
+  you find in the game's interrupt code.
+
+### Next on UPP's side
+
+The video level first (modes 0-5, sprites, windows, blending, mosaic, a reference renderer with
+unit tests on made-up data), then DMA / timers / interrupts, then the BIOS calls you find the game
+making (send the list when you have it), then sound.
+
 ## Changelog
 
 - 2026-12-18: first request, the GBA platform.
+- 2026-12-18: launcher side: UPP 927a1e0, cartridge images, identification, No-Intro, `cart_rom`,
+  3:2 window, `games/febb`; answers on the open questions.
