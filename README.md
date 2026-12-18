@@ -47,6 +47,7 @@ from the player's own cartridge dump.
 - [docs/rom.md](docs/rom.md): the releases and the cartridge
 - [docs/port.md](docs/port.md): the PC port's memory model and code conventions (plan)
 - [docs/launcher.md](docs/launcher.md): notes between this project and UPP (GBA platform)
+- [docs/roadmap.md](docs/roadmap.md): what is done and what comes next
 
 ## Legal
 

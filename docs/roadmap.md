@@ -1,0 +1,33 @@
+# Roadmap
+
+State on 2026-12-18. Update this page as steps are done.
+
+## Done
+
+- Repository layout (`tools/`, `docs/`, `docs/formats/`, `src/`, `port/`, `progress/`) and a
+  `.gitignore` that keeps every game file out (`rom/`, `*.gba`, `*.sav`, `compilers/`, `build/`).
+- Clean-room policy and its exposure log ([cleanroom.md](cleanroom.md)). agbcc is allowed for
+  matching.
+- `tools/rom_info.py`: the USA release (`AE7E` rev 0) is identified ([rom.md](rom.md)).
+- The PC memory model is planned ([port.md](port.md)), and the first request for a GBA platform
+  has been sent to UPP ([launcher.md](launcher.md)).
+
+## Next
+
+1. **Check the USA dump against No-Intro** (CRC32 / SHA-1 in [rom.md](rom.md)).
+2. **Dump the Japanese and European cartridges**, identify them with `rom_info.py`, and fill
+   [rom.md](rom.md).
+3. **Identify the compiler from the code**: Thumb prologue and epilogue shapes, register use,
+   literal pools, interworking stubs. Write it up in `docs/code.md`.
+4. **Build agbcc locally** in `compilers/` (never committed), and set up a script that compiles
+   one function and compares it with the ROM bytes, from the start (the lesson from SW2EPC).
+5. **Tools:** a Thumb/ARM disassembler for quick looks, a ROM map (code, data, padding), and
+   `progress.py` / `badges.py` adapted from SW2EPC.
+6. **Ghidra in headless mode** on the ROM (ARM:LE:32:v4t, base `0x08000000`) as a rough draft,
+   never published as is.
+7. **Map the code**: the start-up code, interrupt handlers, main loop, the SDK libraries (sound,
+   backup memory), then the game's own modules.
+8. **Pick the reference release** once all three dumps are in hand, and start the address table
+   between the releases.
+9. **UPP side:** a `docs/platforms/gba.md` page and a cartridge probe in `upp_core`, then the
+   video level (the first screen) in `upp_runtime`.
