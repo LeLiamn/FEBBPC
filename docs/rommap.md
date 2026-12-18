@@ -102,9 +102,10 @@ families, by table:
 | `0x08B97100` | 95 | `0x08039970` | 32-bit records |
 | `0x08BCC060`, `0x08BD0C48`, `0x08BAD8F0`-`0x08BB1130` (4 x 64), `0x08BBB5C0`, ... | 41-95 each | functions around `0x0805C000`-`0x08062000` | byte-packed animation-like records |
 
-- Uncompressed graphics: tile previews of the unknown runs show graphics at `0x08391A4C`
-  (66 KB) and bitmaps at `0x085BFA10` / `0x085C5210` (18 KB each); their format (bit depth,
-  width) is to be read from their loaders.
+- Uncompressed graphics at `0x08379B4C`-`0x083AB554` (about 200 KB, right after a run of
+  small LZ77 streams). Its zero pixels were first taken for padding. No code literal, table
+  word or pointer inside a stream reaches it directly: the loader computes the address some
+  other way (to find).
 - High-entropy runs around `0x08E13D74`, `0x08E6382C`, `0x08F6A42E`: another compression, to
   find through their users.
 
