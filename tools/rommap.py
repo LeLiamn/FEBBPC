@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gbacomp  # noqa: E402
 import objects  # noqa: E402
 import sound  # noqa: E402
+import tables as record_tables  # noqa: E402
 import text  # noqa: E402
 
 ROM_BASE = 0x08000000
@@ -84,7 +85,7 @@ def main():
     ptrs |= inner
 
     # formats read by a checked decoder (docs/formats/)
-    known = text.regions(rom) + sound.regions(rom) + objects.regions(rom)
+    known = text.regions(rom) + sound.regions(rom) + objects.regions(rom) + record_tables.regions(rom)
     for a, size, k in known:
         mark(a, size, KINDS.index(k.split(":")[0]))
 
