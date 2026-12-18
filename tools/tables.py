@@ -93,8 +93,70 @@ def read(rom):
     return out, regions
 
 
+# Chapters: 67 records of 152 bytes at 0x08C9A200 (getter 0x08031574: id * 0x98). Fields
+# +0x70/+0x72 and +0x74/+0x76 are title texts, +0x8C/+0x8E objective texts. Bytes at +4..+0xB
+# and +0x78 index the asset table at 0x08C9C9C8 (getters 0x08031584, 0x080315A0, 0x080315BC
+# and the map loader 0x080191D4).
+CHAPTERS = (0x08C9A200, 152, 67)
+ASSETS = 0x08C9C9C8
+
+
+def cstring_size(rom, a):
+    o = a - ROM_BASE
+    n = rom.index(b"\0", o) - o + 1
+    return (n + 3) & ~3
+
+
+def chapter_regions(rom):
+    base, size, count = CHAPTERS
+    regs = [(base, size * count, "table: chapters")]
+
+    def asset(i, field):
+        k = rom[base + size * i + field - ROM_BASE]
+        return u32(rom, ASSETS + 4 * k)
+
+    for i in range(count):
+        a = base + size * i
+        name = u32(rom, a)
+        regs.append((name, cstring_size(rom, name), "table: chapter debug name"))
+        # +6: map palettes, 0x140 bytes copied to palette offset 0xC0 (0x08019214)
+        regs.append((asset(i, 6), 0x140, "palette: chapter map"))
+        # +9: tile animations, 8-byte entries (duration, size, tiles) ending with a zero entry
+        t = asset(i, 9)
+        if t:
+            p = t
+            while u32(rom, p + 4):
+                n = struct.unpack_from("<H", rom, p + 2 - ROM_BASE)[0]
+                regs.append((u32(rom, p + 4), n, "graphics: map tile animation"))
+                p += 8
+            regs.append((t, p + 8 - t, "table: map tile animations"))
+        # +0xA: palette animations, 8-byte entries (colours, duration, count, first) ending
+        # with a zero entry
+        t = asset(i, 0xA)
+        if t:
+            p = t
+            while u32(rom, p):
+                n = rom[p + 5 - ROM_BASE]
+                regs.append((u32(rom, p), 2 * n, "palette: map palette animation"))
+                p += 8
+            regs.append((t, p + 8 - t, "table: map palette animations"))
+        # +0xB: map changes, 12-byte records (id, x, y, width, height, tiles) ending with id 0xFF
+        t = asset(i, 0xB)
+        if t:
+            p = t
+            while rom[p - ROM_BASE] != 0xFF:
+                w, h = rom[p + 3 - ROM_BASE], rom[p + 4 - ROM_BASE]
+                tiles = u32(rom, p + 8)
+                if tiles:
+                    regs.append((tiles, 2 * w * h, "tilemap: map change"))
+                p += 12
+            regs.append((t, p + 12 - t, "table: map changes"))
+    regs.append((ASSETS, 4 * 298, "table: chapter assets"))
+    return regs
+
+
 def regions(rom):
-    return read(rom)[1]
+    return read(rom)[1] + chapter_regions(rom)
 
 
 def main():

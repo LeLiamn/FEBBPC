@@ -42,3 +42,23 @@ table. The code addresses the classes as `0x08BE015C + id * 84`: there is no rec
 
 The meaning of the other fields (stats, growth, weapon ranks...) is not named yet: it will be
 from the code that reads each field.
+
+## Chapters
+
+67 records of 152 bytes at `0x08C9A200`, read through the getter `0x08031574` (`id * 0x98`).
+Fields `+0x70`/`+0x72` and `+0x74`/`+0x76` are title texts ("Prologue: A Girl from the
+Plains", "Ch. 1: Footsteps of Fate"...), `+0x8C`/`+0x8E` objective texts ("Seize the throne",
+"Defeat enemy"). Records 48-66 have no title. The record list ends where the asset table
+starts. `+0x00` points at an ASCII debug name ("E22)32", "T01)00", "test").
+
+The bytes at `+0x04`-`+0x0B` and `+0x78` are indexes into the **chapter asset table** at
+`0x08C9C9C8` (298 addresses, some empty):
+
+| Field | Read by | Asset |
+|---|---|---|
+| `+0x04`, `+0x05`, `+0x07`, `+0x08` | `0x080191D4`, `0x08031584` | LZ77 streams (tiles, tile configuration, map) |
+| `+0x06` | `0x08019214` | map palettes: 0x140 bytes copied at palette offset 0xC0 |
+| `+0x09` | `0x0802D334` | tile animations: 8-byte entries (16-bit duration, 16-bit size, tile data address), ending with a zero entry; the tile data is uncompressed (the area at `0x08379B4C`) |
+| `+0x0A` | `0x0802D34E` | palette animations: 8-byte entries (colours address, duration, colour count, first colour), ending with a zero entry |
+| `+0x0B` | `0x080315A0` | map changes: 12-byte records (id, x, y, width, height, 3 bytes, tile entries address), ending with id `0xFF`; `width * height` 16-bit entries each |
+| `+0x78` | `0x080315BC` | to read next |
