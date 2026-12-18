@@ -86,6 +86,17 @@ def sum_code(areas):
     return total
 
 
+def function_total():
+    """Functions found by tools/codemap.py in the code block."""
+    path = os.path.join(ROOT, "build", "codemap.json")
+    if not os.path.exists(path):
+        sys.exit("build/codemap.json is missing: run tools/codemap.py first (docs/rommap.md)")
+    with open(path, encoding="utf-8") as f:
+        cm = json.load(f)
+    lo, hi = cm["code_block"]
+    return sum(1 for a, _ in cm["functions"] if lo <= a < hi)
+
+
 def data_numbers(rom_size):
     if not os.path.exists(ROMMAP):
         sys.exit("build/rommap.json is missing: run tools/gbacomp.py scan, tools/codemap.py and "
@@ -117,7 +128,7 @@ def build_report(rom_path):
         "version": version,
         "code": sum_code(areas),
         "data": data_numbers(len(open(rom_path, "rb").read())),
-        "functions": {"matching": sum(1 for f in funcs if f[2])},
+        "functions": {"total": function_total(), "matching": sum(1 for f in funcs if f[2])},
         "layout": "treemap",
         "areas": areas,
     }
