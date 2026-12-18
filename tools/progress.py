@@ -12,7 +12,7 @@ How it counts:
   excluded).
 - The data numbers come from build/rommap.json (made by tools/rommap.py from the same ROM):
   everything outside the code block is data, and a byte is "done" when a checked reader
-  accounts for it (a BIOS-compressed stream that decodes, or padding). See docs/rommap.md.
+  accounts for it (DONE_KINDS below). See docs/rommap.md.
 - Every decompiled function in src/ carries a tag right before it:
       /* 0x08012345, 124 bytes */                     decompiled, not matching
       /* 0x08012345, 124 bytes, matching */           recompiles byte for byte
@@ -29,6 +29,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP = os.path.join(ROOT, "progress", "code_map.json")
 ROMMAP = os.path.join(ROOT, "build", "rommap.json")
+# kinds of tools/rommap.py whose bytes are read by a checked reader (docs/rommap.md)
+DONE_KINDS = ("compressed", "padding", "text", "sound", "script", "palette", "copy")
 OUT = os.path.join(ROOT, "progress", "report.json")
 SRC = os.path.join(ROOT, "src")
 
@@ -106,7 +108,7 @@ def data_numbers(rom_size):
     lo, hi = rm["code_block"]
     done = 0
     for a, size, kind in rm["runs"]:
-        if kind in ("compressed", "padding"):
+        if kind in DONE_KINDS:
             # only what lies outside the code block
             inside = max(0, min(a + size, hi) - max(a, lo))
             done += size - inside

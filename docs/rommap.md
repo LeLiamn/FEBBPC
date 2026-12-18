@@ -36,6 +36,8 @@ py tools/extract.py rom/<image>.gba        # optional: writes extracted/us/ (nev
 
 ## Results
 
+The map also uses the readers of docs/formats/ (text, sound, task scripts, palettes):
+
 | Kind | Bytes | Share |
 |---|---:|---:|
 | Header | 192 | 0.0% |
@@ -43,9 +45,12 @@ py tools/extract.py rom/<image>.gba        # optional: writes extracted/us/ (nev
 | Literal pools | 67,428 | 0.4% |
 | Switch tables | 11,488 | 0.1% |
 | BIOS-compressed streams (LZ77, RLE) | 6,149,633 | 36.7% |
-| Pointer tables (1,599 tables) | 83,208 | 0.5% |
-| Padding | 532,124 | 3.2% |
-| Unknown | 9,225,503 | 55.0% |
+| Sound ([formats/sound.md](formats/sound.md)) | 4,659,560 | 27.8% |
+| Text ([formats/text.md](formats/text.md)) | 632,597 | 3.8% |
+| Task scripts, palettes, copies ([formats/objects.md](formats/objects.md)) | 60,331 | 0.4% |
+| Pointer tables | 58,932 | 0.4% |
+| Padding | 494,749 | 2.9% |
+| Unknown | 3,934,666 | 23.5% |
 
 ### The code block
 
@@ -66,16 +71,31 @@ py tools/extract.py rom/<image>.gba        # optional: writes extracted/us/ (nev
 
 - **BIOS-compressed streams**: 3,560 LZ77 and 25 RLE streams that are pointed at, 6.1 MB packed,
   11.8 MB once decompressed. Previews as 4bpp tiles show graphics; some streams are not tiles
-  (probably tile maps or other tables). Their palettes and users are not linked yet.
+  (tile maps or other tables). The game decompresses through one dispatcher, `0x08013168`
+  ([formats/objects.md](formats/objects.md)).
+- **Text** and **sound**: fully read, see their pages.
 - **250 LZ77 streams of 8,192 bytes** around `0x08E10000`-`0x08F40000` are **not** pointed at
   directly: something reaches them through offsets or computed addresses (to find in the code).
-- **Signed 8-bit PCM** (small steps from one byte to the next): large runs such as
-  `0x086AB827` and `0x0881B460`. These are sound samples; their headers and the sound driver
-  are next to study.
-- **`0x08AEAE8C`, 609 KB with near-maximal entropy (7.97 bits per byte)**: compressed with
-  something that is not a BIOS format. Its reader has to be found in the code.
-- **`0x085744DC`, 282 KB of 16-bit words** counting up with flag bits (`0x1260`, `0x1261`...):
-  looks like tile maps or glyph tables.
+
+### What is left (3.9 MB)
+
+Most of it is reached through pointer tables whose consumers are still to read. The biggest
+families, by table:
+
+| Table | Entries | Used by | What the targets look like |
+|---|---:|---|---|
+| `0x08B91588` | 288 | `0x0800B874` | per-chapter assets: LZ77 streams mixed with uncompressed data (e.g. `0x085744DC`, 282 KB of 16-bit tile entries) |
+| `0x08C9D174` | 198 | `0x0806D574` | pairs: an LZ77 stream and a table of 16-bit offsets |
+| `0x08CEF788` | 170 | | pairs: a small header + 16-bit tile entries, and a shared object |
+| `0x08BB7280` | 99 | `0x0806877C`, `0x080591BC` | small records of signed offsets (sprite layouts?) |
+| `0x08B97100` | 95 | `0x08039970` | 32-bit records |
+| `0x08BCC060`, `0x08BD0C48`, `0x08BAD8F0`-`0x08BB1130` (4 x 64), `0x08BBB5C0`, ... | 41-95 each | functions around `0x0805C000`-`0x08062000` | byte-packed animation-like records |
+
+- Uncompressed graphics: tile previews of the unknown runs show graphics at `0x08391A4C`
+  (66 KB) and bitmaps at `0x085BFA10` / `0x085C5210` (18 KB each); their format (bit depth,
+  width) is to be read from their loaders.
+- High-entropy runs around `0x08E13D74`, `0x08E6382C`, `0x08F6A42E`: another compression, to
+  find through their users.
 
 ## Next
 

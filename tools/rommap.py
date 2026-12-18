@@ -19,12 +19,13 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gbacomp  # noqa: E402
+import objects  # noqa: E402
 import sound  # noqa: E402
 import text  # noqa: E402
 
 ROM_BASE = 0x08000000
 KINDS = ["unknown", "header", "code", "literal", "switch", "compressed", "pointers", "padding",
-         "text", "sound"]
+         "text", "sound", "script", "palette", "copy"]
 
 
 def main():
@@ -64,7 +65,7 @@ def main():
         mark(s["addr"], s["packed"], 5)
 
     # formats read by a checked decoder (docs/formats/)
-    known = text.regions(rom) + sound.regions(rom)
+    known = text.regions(rom) + sound.regions(rom) + objects.regions(rom)
     for a, size, k in known:
         mark(a, size, KINDS.index(k.split(":")[0]))
 
