@@ -49,15 +49,17 @@ py tools/extract.py rom/<image>.gba        # optional: writes extracted/us/ (nev
 
 ### The code block
 
-- **`0x08000000`-`0x080C57D8`** (790 KB) holds all the code found: **6,918 functions**, 125
+- **`0x08000000`-`0x080C57D8`** (790 KB) holds all the code found: **6,917 functions**, 125
   switch tables. 97.3% of the block is accounted for; the 22 KB left are small gaps (leaf
   functions with no `push`, constant tables placed between functions).
-- No function was found past `0x080C57D8`: everything after the code block is data.
+- Past `0x080C57D8` the only "function" found (`0x08777F1E`) is a false positive: a `push`
+  followed by a branch to itself, inside sound sample data. Everything after the code block is
+  data.
 - The start-up code is ARM: it sets the IRQ and system stacks, stores the address of an ARM
   interrupt handler (`0x080000FC`) at `0x03007FFC`, and calls the main function through a pointer
   at `0x08000220` (a Thumb address). ARM routines from `0x08000234` use IWRAM addresses
   (`0x03xxxxxx`): they are probably copied to the fast internal RAM before they run (to check).
-- 16 ARM functions (516 instructions) against 6,902 Thumb ones: the game is almost entirely
+- 16 ARM functions (516 instructions) against 6,901 Thumb ones: the game is almost entirely
   Thumb, as GBA compilers produce.
 
 ### The data (after the code block)

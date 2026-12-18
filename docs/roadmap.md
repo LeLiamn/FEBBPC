@@ -15,7 +15,7 @@ State on 2026-12-18. Update this page as steps are done.
   `Progress report` workflow sends it to decompilati.onl (needs the `DECOMP_API_KEY` repository
   secret). The code total is the whole ROM until the ROM map splits code from data.
 
-- ROM map ([rommap.md](rommap.md)): BIOS-compressed streams, the code block (6,918 functions,
+- ROM map ([rommap.md](rommap.md)): BIOS-compressed streams, the code block (6,917 functions,
   97% of it accounted for), pointer tables; the compressed streams can be extracted
   (`tools/extract.py`). The progress report now counts the real code block.
 

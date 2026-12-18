@@ -25,7 +25,7 @@ from the player's own cartridge dump.
 |---|---|
 | ROM images | USA `AE7E` rev 0 identified (header checked, 16 MB, FRAM save). Japan and Europe: not dumped yet ([docs/rom.md](docs/rom.md)) |
 | Compiler | Not identified yet: the ROM holds no compiler string, it will be told from the code's shape. agbcc is allowed for matching ([docs/cleanroom.md](docs/cleanroom.md)) |
-| Data formats | ROM mapped ([docs/rommap.md](docs/rommap.md)): code block `0x08000000`-`0x080C57D8` (6,918 functions), 3,585 BIOS-compressed streams (6.1 MB), sound samples and a non-BIOS compressed block found; formats not decoded yet |
+| Data formats | ROM mapped ([docs/rommap.md](docs/rommap.md)): code block `0x08000000`-`0x080C57D8` (6,917 functions), 3,585 BIOS-compressed streams (6.1 MB), sound samples and a non-BIOS compressed block found; formats not decoded yet |
 | Decompilation | Not started. Progress is sent to [decompilati.onl](https://decompilati.onl) (`progress/report.json`, one version per release) |
 | PC port | Not started. The GBA is a new platform for UPP: what it needs is in [docs/launcher.md](docs/launcher.md), the memory model in [docs/port.md](docs/port.md) |
 
