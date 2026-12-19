@@ -14,6 +14,7 @@ import argparse
 import bisect
 import collections
 import json
+import math
 import os
 import struct
 import sys
@@ -129,6 +130,36 @@ def main():
             tables.append((ROM_BASE + i * 4, j - i))
             mark(ROM_BASE + i * 4, (j - i) * 4, 6)
         i = max(j, i + 1)
+
+    # record lists cut up by a pointer table: when the targets of a pointer table (4 or more
+    # distinct ones) split a stretch of unclassified bytes into pieces whose sizes share a
+    # divisor of 4 or more (the record size) and are at most 4 KB, the stretch is a table of
+    # records (e.g. 0x08B98908: 61 lists of 16-byte records that 0x080375B8 indexes). The last
+    # piece runs to the next classified byte, at most as long as the longest other piece.
+    weak = (0, 6, KINDS.index("tilemap"))
+    cut = bytearray(n)  # bytes this pass has marked
+    code_end = cm["code_block"][1] if cm.get("code_block") else ROM_BASE
+    for a, count in tables:
+        t = sorted(set(words[(a - ROM_BASE) // 4 + k] for k in range(count)))
+        # (targets inside the table itself mark its end: 0x08B98908 points at itself)
+        t = [x for x in t if code_end <= x < ROM_BASE + n and not a <= x < a + 4 * count]
+        if len(t) < 4:
+            continue
+        diffs = [y - x for x, y in zip(t, t[1:])]
+        g = 0
+        for x in diffs:
+            g = math.gcd(g, x)
+        if g < 4 or max(diffs) > 4096:
+            continue
+        lo = t[0] - ROM_BASE
+        e = t[-1] - ROM_BASE
+        while e < n and kind[e] == 0 and e - (t[-1] - ROM_BASE) < max(diffs):
+            e += 1
+        if not all(k in weak or cut[i]
+                                             for i, k in enumerate(kind[lo:e], lo)):
+            continue
+        mark(t[0], e - lo, KINDS.index("table"))
+        cut[lo:e] = b"\x01" * (e - lo)
 
     # padding
     i = 0

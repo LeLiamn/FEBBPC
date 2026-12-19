@@ -33,6 +33,12 @@ py tools/extract.py rom/<image>.gba        # optional: writes extracted/us/ (nev
      code after it is only kept if it decodes cleanly.
 3. **The rest** (`tools/rommap.py`): runs of 3+ aligned ROM pointers are pointer tables; runs of
    16+ identical `0x00` / `0xFF` bytes are padding; everything else is "unknown".
+   - **Record lists cut up by a pointer table.** The targets of a pointer table (4 or more
+     distinct ones, outside the table itself) can split a stretch of unclassified bytes into
+     pieces. When the piece sizes share a divisor of 4 or more (the record size) and none is
+     over 4 KB, the stretch is counted as a table. The last piece runs to the next classified
+     byte, but no longer than the longest other piece. Example: `0x08B98908` holds 61 pointers to
+     lists of 16-byte records, which `0x080375B8` indexes with `lsls #4`.
 
 ## Results
 
@@ -48,18 +54,18 @@ tables read in the code):
 | BIOS-compressed streams (LZ77, RLE) | 7,095,518 | 42.3% |
 | Sound ([formats/sound.md](formats/sound.md)) | 4,659,560 | 27.8% |
 | Text ([formats/text.md](formats/text.md)) | 632,597 | 3.8% |
-| Uncompressed tiles (world map, map tile animations) | 535,496 | 3.2% |
-| Sprite animations ([formats/sprites.md](formats/sprites.md)) | 204,528 | 1.2% |
-| Chapter events ([formats/events.md](formats/events.md)) | 172,812 | 1.0% |
+| Uncompressed tiles (world map, map tile animations, screen streams) | 591,789 | 3.5% |
+| Sprite animations ([formats/sprites.md](formats/sprites.md)) | 264,082 | 1.6% |
+| Events ([formats/events.md](formats/events.md)) | 260,804 | 1.6% |
 | Tile maps | 194,376 | 1.2% |
-| Record tables ([formats/tables.md](formats/tables.md)) | 51,373 | 0.3% |
-| Task scripts ([formats/objects.md](formats/objects.md)) | 47,608 | 0.3% |
-| Palettes | 46,232 | 0.3% |
+| Tables ([formats/tables.md](formats/tables.md), record lists) | 150,673 | 0.9% |
+| Task scripts and screen streams ([formats/objects.md](formats/objects.md), [formats/screens.md](formats/screens.md)) | 53,236 | 0.3% |
+| Palettes | 46,456 | 0.3% |
 | Plain copies | 2,035 | 0.0% |
-| Pointer tables | 41,100 | 0.2% |
-| Padding | 127,266 | 0.8% |
-| Unused space (filler) | 1,254,968 | 7.5% |
-| Unknown | 924,999 | 5.5% |
+| Pointer tables | 37,848 | 0.2% |
+| Padding | 103,347 | 0.6% |
+| Unused space (filler) | 1,301,955 | 7.8% |
+| Unknown | 596,192 | 3.6% |
 
 ### The code block
 
@@ -97,26 +103,27 @@ tables read in the code):
   more that differ from the 16 KB pattern by under 2.5 bits per byte on average, are counted
   as unused (real data, packed or not, differs by about 4 bits per byte).
 
-### What is left (0.9 MB)
+### What is left (0.6 MB)
 
 Solved since the first pass: the 282 KB block at `0x085744DC` (world map tiles and screen tile
 maps), the uncompressed tiles at `0x08379B4C` (map tile animations, reached from the chapter
-assets), the sprite scripts and frames behind `0x08BCC060`, `0x08BD0C48` and the like, the
-high-entropy runs (LZ77 streams reached from inside other streams), and two link-cable
-programs.
+assets), the sprite scripts and frames, the high-entropy runs (LZ77 streams reached from inside
+other streams), two link-cable programs, the world map scenes (event scripts), the screen
+animation streams and their raw tiles near `0x08659CDC`, the named battle tables, the compact
+sprite animations, and record lists cut up by pointer tables.
 
-Still to read, from the largest:
+Still to read:
 
-- Uncompressed tiles reached through command streams around `0x08CEF000`-`0x08CF0D00`, read
-  by `0x080BC30C` and its neighbours (ending/credit-like scenes): e.g. `0x08659CDC`,
-  `0x0865E1C4`, `0x086626A8` (0x4000 bytes each, in two 0x2000 halves).
 - The pairs of table `0x08C9D174` (an LZ77 stream and a table of 16-bit offsets,
-  `0x0806D574`), records of table `0x08B97100` (`0x08039970`), `0x08BB7280`
-  (`0x0806877C`, `0x080591BC`).
+  `0x0806D574`), `0x08BB7280` (`0x0806877C`, `0x080591BC`), and the tables around
+  `0x083FC000` that mix RAM and ROM addresses.
 - Event data not read yet: movement step lists (opcodes `0x25`, `0x28`, `0x2B`, `0x2C`) and
   text lists in front of some scripts.
+- About 31 KB of LZ77 streams that nothing points at and that do not fill their gap exactly
+  (e.g. `0x082B92F4`). Most are 30x20 tile maps (1,200 bytes) or whole tile sheets.
 - The meanings of the fields of the record tables (stats, growths...).
-- Many small runs (under 1 KB) between known objects.
+- Many small runs (under 1 KB) between known objects: 15,000 unknown runs in all, most of
+  them under 256 bytes.
 
 ## Next
 
