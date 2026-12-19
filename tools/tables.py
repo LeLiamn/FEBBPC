@@ -110,6 +110,7 @@ def cstring_size(rom, a):
 def chapter_regions(rom):
     base, size, count = CHAPTERS
     regs = [(base, size * count, "table: chapters")]
+    anim_tables = set()
 
     def asset(i, field):
         k = rom[base + size * i + field - ROM_BASE]
@@ -124,12 +125,7 @@ def chapter_regions(rom):
         # +9: tile animations, 8-byte entries (duration, size, tiles) ending with a zero entry
         t = asset(i, 9)
         if t:
-            p = t
-            while u32(rom, p + 4):
-                n = struct.unpack_from("<H", rom, p + 2 - ROM_BASE)[0]
-                regs.append((u32(rom, p + 4), n, "graphics: map tile animation"))
-                p += 8
-            regs.append((t, p + 8 - t, "table: map tile animations"))
+            anim_tables.add(t)
         # +0xA: palette animations, 8-byte entries (colours, duration, count, first) ending
         # with a zero entry
         t = asset(i, 0xA)
@@ -151,8 +147,48 @@ def chapter_regions(rom):
                     regs.append((tiles, 2 * w * h, "tilemap: map change"))
                 p += 12
             regs.append((t, p + 12 - t, "table: map changes"))
+    # Tile animation tables. Unused ones of the same format sit right after the used ones (e.g.
+    # 0x08B95E90, 0x08B95F18): after each table, try to read another one.
+    done = set()
+    todo = sorted(anim_tables)
+    while todo:
+        t = todo.pop()
+        if t in done:
+            continue
+        done.add(t)
+        end = tile_anim_end(rom, t)
+        if end is None:
+            continue
+        kind = "table: map tile animations" + ("" if t in anim_tables else " (unused)")
+        regs.append((t, end - t, kind))
+        p = t
+        while p + 8 < end:
+            n = struct.unpack_from("<H", rom, p + 2 - ROM_BASE)[0]
+            regs.append((u32(rom, p + 4), n, "graphics: map tile animation"))
+            p += 8
+        if end not in anim_tables and tile_anim_end(rom, end, strict=True):
+            todo.append(end)
     regs.append((ASSETS, 4 * 298, "table: chapter assets"))
     return regs
+
+
+def tile_anim_end(rom, t, strict=False):
+    """End of a tile animation table at t (entries: u16 duration, u16 size, tiles; a zero entry
+    ends it), or None. strict: at least 2 entries, durations and sizes non-zero, sizes a whole
+    number of tiles, tiles 4-aligned in ROM."""
+    p = t
+    while u32(rom, p + 4):
+        if strict:
+            d, n = struct.unpack_from("<HH", rom, p - ROM_BASE)
+            g = u32(rom, p + 4)
+            if not d or not n or n % 32 or g & 3 or not ROM_BASE <= g < ROM_BASE + len(rom):
+                return None
+        p += 8
+        if p - t > 0x800:
+            return None
+    if strict and (p - t < 16 or u32(rom, p)):
+        return None
+    return p + 8
 
 
 # battle tables with a debug name (12 bytes) per record, after an 8-byte header (record count,
@@ -180,8 +216,29 @@ def named_regions(rom):
     return regs
 
 
+# Portraits: 0x08006B20 returns 0x08C96584 + 28 * id. Id 0 is not a record (the bytes there
+# belong to what comes before), ids 1-228 are. Each record:
+#   +0x00 LZ77 portrait tiles (or 0)   +0x04 LZ77 mini portrait (or 0)
+#   +0x08 32-byte palette              +0x0C 0x600 bytes of raw tiles: mouth and eye frames (or 0)
+#   +0x10 LZ77 class card image, used when +0x00 is 0
+#   +0x14 four bytes (mouth x, y, eye x, y)   +0x18 u32 flags
+PORTRAITS = (0x08C96584, 28, 229)
+MOUTH_SIZE = 0x600
+
+
+def portrait_regions(rom):
+    base, stride, count = PORTRAITS
+    regs = [(base + stride, stride * (count - 1), "table: portraits")]
+    for i in range(1, count):
+        r = base + stride * i
+        regs.append((u32(rom, r + 8), 32, "palette: portrait"))
+        if u32(rom, r + 12):
+            regs.append((u32(rom, r + 12), MOUTH_SIZE, "graphics: portrait mouth frames"))
+    return regs
+
+
 def regions(rom):
-    return read(rom)[1] + chapter_regions(rom) + named_regions(rom)
+    return read(rom)[1] + chapter_regions(rom) + named_regions(rom) + portrait_regions(rom)
 
 
 def main():

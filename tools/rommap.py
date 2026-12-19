@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import events  # noqa: E402
 import gbacomp  # noqa: E402
 import objects  # noqa: E402
+import rodata  # noqa: E402
 import sound  # noqa: E402
 import screens  # noqa: E402
 import sprites  # noqa: E402
@@ -91,7 +92,8 @@ def main():
 
     # formats read by a checked decoder (docs/formats/)
     known = (text.regions(rom) + sound.regions(rom) + objects.regions(rom) + record_tables.regions(rom)
-             + events.regions(rom) + sprites.regions(rom) + screens.regions(rom))
+             + events.regions(rom) + sprites.regions(rom) + screens.regions(rom)
+             + rodata.regions(rom))
     for a, size, k in known:
         mark(a, size, KINDS.index(k.split(":")[0]))
 
@@ -240,6 +242,107 @@ def main():
                 and sum(popcount[b ^ pattern[o % 0x4000]] for o, b in enumerate(rom[i:j], i))
                 < 2.5 * (j - i)):
             mark(ROM_BASE + i, j - i, KINDS.index("unused"))
+        i = j
+
+    # streams nothing points at that do not fill their run (most are 30x20 tile maps or whole
+    # tile sheets, e.g. 0x082B92F4): kept when the whole stream lies in unclassified bytes, is
+    # 128+ bytes long and really compresses (packed <= 90% of the unpacked size). Bytes that
+    # are not a stream but happen to decode (zero-heavy tiles) come out as mostly literals,
+    # longer than their unpacked size.
+    for st in streams:
+        o = st["addr"] - ROM_BASE
+        e = o + st["packed"]
+        if (st["addr"] in used_set or st["packed"] < 128 or st["packed"] > 0.9 * st["size"]
+                or any(kind[o:e])):
+            continue
+        mark(st["addr"], st["packed"], KINDS.index("compressed"))
+
+    # tile maps nothing points at (mostly 30x20 screens, 1,204 bytes): kept when one or more of
+    # them, each header (width-1, height-1) followed by its entries, fill a whole unclassified
+    # run of 64+ bytes exactly (up to 3 zero bytes of alignment between and after them)
+    tilemap_k = KINDS.index("tilemap")
+
+    def tilemap_chain(o, e):
+        p, maps = o, []
+        while True:
+            q = p
+            while q < e and q - p < 4 and q & 3 and not rom[q]:
+                q += 1
+            if e - q <= 3 and not any(rom[q:e]):
+                return maps
+            w, h = rom[q] + 1, rom[q + 1] + 1
+            if not 2 <= w <= 64 or not 2 <= h <= 64 or q + 2 + 2 * w * h > e:
+                return None
+            maps.append((q, 2 + 2 * w * h))
+            p = q + 2 + 2 * w * h
+
+    i = 0
+    while i < n:
+        if kind[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and not kind[j]:
+            j += 1
+        if j - i >= 64:
+            for st in sorted({i, (i + 1) & ~1, (i + 3) & ~3}):
+                maps = tilemap_chain(st, j)
+                if maps:
+                    for q, size in maps:
+                        mark(ROM_BASE + q, size, tilemap_k)
+                    break
+        i = j
+
+    def gaps(min_size=1):
+        """Unclassified runs (start, end), as offsets."""
+        i = 0
+        while i < n:
+            if kind[i]:
+                i += 1
+                continue
+            j = i
+            while j < n and not kind[j]:
+                j += 1
+            if j - i >= min_size:
+                yield i, j
+            i = j
+
+    def fill_chain(size_of, next_to, k, min_size=1):
+        """Mark the gaps next to an object of kind next_to that objects read by size_of
+        (address -> size or None) fill exactly, up to 3 bytes, and that are not all zero."""
+        for i, j in list(gaps(min_size)):
+            if not ((i and kind[i - 1] == next_to) or (j < n and kind[j] == next_to)):
+                continue
+            if not any(rom[i:j]):
+                continue
+            p, found = i, []
+            while p < j:
+                f = size_of(ROM_BASE + p)
+                if not f or p + f > j:
+                    break
+                found.append((p, f))
+                p += f
+            if found and j - p <= 3:
+                for q, f in found:
+                    mark(ROM_BASE + q, f, k)
+
+    # sprite frames no script shows (docs/formats/sprites.md), and task scripts nothing points
+    # at (objects.py): gaps next to the same kind of object that they fill exactly
+    fill_chain(sprites.Sprites(rom).frame, KINDS.index("sprite"), KINDS.index("sprite"))
+    fill_chain(lambda a: objects.script_size(rom, a), KINDS.index("script"),
+               KINDS.index("script"), 16)
+
+    # alignment: 1-3 zero bytes between two known objects, ending on a 4-byte boundary
+    i = 0
+    while i < n:
+        if kind[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and not kind[j]:
+            j += 1
+        if j - i <= 3 and not j & 3 and j < n and not any(rom[i:j]):
+            mark(ROM_BASE + i, j - i, KINDS.index("padding"))
         i = j
 
     # runs

@@ -55,6 +55,9 @@ class Sprites:
             if not self.data(p):
                 return None
             if self.w(p) == 1:
+                # the end mark is a whole 12-byte entry (1, 0, 0) in 2,207 of 2,221 frames
+                if self.data(p + 8) and self.w(p + 4) == 0 and self.w(p + 8) == 0:
+                    return p + 12 - a
                 return p + 4 - a
             p += 12
         return None
