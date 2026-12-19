@@ -293,6 +293,37 @@ def main():
                     break
         i = j
 
+    # battle effect frame lists: 0x080506E4 steps through 4-byte entries {s16 frame,
+    # u16 duration}; frame -1, -4, -5, -6 end the list, -2 loops to its start, -3 goes back one
+    # entry. Its 86 callers all sit in 0x0804F4B8-0x0806A86C; the lists are the targets of the
+    # literals of that code that read as such a list (frames 0-1023, durations 1-4096).
+    list_ends = (0xFFFF, 0xFFFE, 0xFFFC, 0xFFFB, 0xFFFA)
+
+    def frame_list(a):
+        o = a - ROM_BASE
+        if o & 1:
+            return None
+        p = o
+        for step in range(512):
+            if p + 4 > n:
+                return None
+            f, dur = struct.unpack_from("<HH", rom, p)
+            p += 4
+            if f in list_ends:
+                return p - o if step else None
+            if f != 0xFFFD and (f > 0x3FF or not 1 <= dur <= 0x1000):
+                return None
+        return None
+
+    for lit in cm["lits"]:
+        if not 0x0804F000 <= lit < 0x0806B000:
+            continue
+        t = words[(lit - ROM_BASE) // 4]
+        if code_end <= t < ROM_BASE + n and kind[t - ROM_BASE] == 0:
+            size = frame_list(t)
+            if size:
+                mark(t, size, KINDS.index("script"))
+
     def gaps(min_size=1):
         """Unclassified runs (start, end), as offsets."""
         i = 0

@@ -23,6 +23,12 @@ BLOCKS = [
     # sine table: 320 signed 16-bit values (4096 = 1.0), a full turn plus a quarter so that
     # 0x080C5AC8 (= +0x80, 64 entries on) reads as a cosine table
     (0x080C5A48, 320 * 2, "table: sine"),
+    # C library data used by the library code at 0x080C0000-0x080C4000 (malloc and friends):
+    # 0x080C00C4 and others load 0x08CF6638, a pointer to the re-entrancy structure at
+    # 0x08CF634C (also loaded at 0x080433E4); 0x08CF6650 is the malloc state: 128 bin heads
+    # that point 8 bytes back at themselves, then the trim threshold (0x20000), the top pad
+    # (0), the initial break (-1) and the statistics, up to 0x08CF6A94
+    (0x08CF634C, 0x08CF6A94 - 0x08CF634C, "table: C library data"),
     # a leftover program, not part of the game: ARM branch vectors at its start, Thumb and ARM
     # code, and 188 words pointing into 0x09FE0000-0x09FEFFFF (where it was linked; this ROM
     # ends at 0x08FFFFFF). Nothing in the game points at it; it ends with the last such word.

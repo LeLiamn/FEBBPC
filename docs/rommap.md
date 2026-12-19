@@ -52,6 +52,10 @@ py tools/extract.py rom/<image>.gba        # optional: writes extracted/us/ (nev
        at any 4-aligned start inside a gap;
      - palettes: a gap of whole 32-byte palettes between two graphics objects, every colour
        with bit 15 clear and at least 4 colours (by chance: once in 65,536 per palette).
+   - **Battle effect frame lists**: `0x080506E4` steps through 4-byte entries {s16 frame,
+     u16 duration}; frame -1, -4, -5 or -6 ends a list, -2 loops to its start, -3 goes back one
+     entry. All 86 calls sit in `0x0804F4B8`-`0x0806A86C`; the targets of that code's
+     literals that read as such a list are counted (112 lists).
    - **Records half read**: pieces of one size (64 bytes at most) that come back at a constant
      period between pointer runs, 3 times or more, are the other fields of the same records.
    - **Alignment**: 1-3 zero bytes between two known objects, ending on a 4-byte boundary.
@@ -77,14 +81,14 @@ tables read in the code):
 | Sprite animations ([formats/sprites.md](formats/sprites.md)) | 306,070 | 1.8% |
 | Events ([formats/events.md](formats/events.md)) | 260,804 | 1.6% |
 | Tile maps | 226,832 | 1.4% |
-| Tables ([formats/tables.md](formats/tables.md), record lists) | 167,460 | 1.0% |
-| Task scripts and screen streams ([formats/objects.md](formats/objects.md), [formats/screens.md](formats/screens.md)) | 56,260 | 0.4% |
+| Tables ([formats/tables.md](formats/tables.md), record lists) | 169,324 | 1.0% |
+| Task scripts and screen streams ([formats/objects.md](formats/objects.md), [formats/screens.md](formats/screens.md)) | 60,780 | 0.4% |
 | Palettes | 61,360 | 0.4% |
 | Plain copies | 2,035 | 0.0% |
-| Pointer tables | 34,728 | 0.2% |
-| Padding | 56,254 | 0.3% |
+| Pointer tables | 33,692 | 0.2% |
+| Padding | 55,484 | 0.3% |
 | Unused space (filler, a leftover program) | 1,314,022 | 7.8% |
-| Unknown | 130,489 | 0.8% |
+| Unknown | 125,911 | 0.8% |
 
 ### The code block
 
@@ -126,7 +130,7 @@ tables read in the code):
   (this ROM ends at `0x08FFFFFF`). Nothing in the game points at it: it is not part of the game
   (probably a development tool), and is counted as unused.
 
-### What is left (130 KB, 1,416 runs)
+### What is left (126 KB, 1,457 runs)
 
 Solved since the first pass: the world map tiles and screen tile maps, the map tile animations
 (used and unused tables), the sprite scripts, frames and compact animations, the LZ77 streams
@@ -135,7 +139,11 @@ animation streams, the named battle tables, the portraits (`0x08C96584`), the ic
 tables, a debug table of unit names, record lists cut up by pointer tables, and the unused
 objects found next to used ones.
 
-Still to read (most runs are under 256 bytes):
+Still to read (most runs are under 256 bytes). 89 KB of it is reached by something (56 KB by
+a code literal), 37 KB by nothing at all. Most of the reached part belongs to the battle
+effects: each effect task stores its own data in its object (`+0x48` frame list, `+0x4C` and
+`+0x50` tile maps, tiles or palettes) and has its own handler, so each needs its handler read.
+That is best done while decompiling those functions.
 
 - The cluster around `0x08CF7000`-`0x08CFA000` (lists of text numbers, task scripts and records
   of mixed sizes, nothing points at most of it), and the one around `0x08B90000`.

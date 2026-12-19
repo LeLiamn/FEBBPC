@@ -29,7 +29,11 @@ State on 2026-12-18. Update this page as steps are done.
    functions are optimized, but some are not. For example `0x08074554` stores every argument
    to a stack frame addressed through `r7` (`add r7, sp, #8`) and reloads it before each use,
    the shape of an unoptimized build. Some files were built with other flags, and each will
-   have to be matched with its own.
+   have to be matched with its own. The code at `0x080C0000`-`0x080C4000` is a C library
+   linked at the end of the code: its data sits at `0x08CF634C`-`0x08CF6A94` and includes a
+   malloc state laid out as in Doug Lea's malloc (bin heads pointing at themselves, a trim
+   threshold of `0x20000`, an initial break of -1), as in newlib. Identifying the library
+   version tells which functions do not need to be decompiled.
 4. **Build agbcc locally** in `compilers/` (never committed), and set up a script that compiles
    one function and compares it with the ROM bytes, from the start (the lesson from SW2EPC).
 5. **Data:** link graphics to palettes and loaders, decode the sound (driver, samples, songs),
