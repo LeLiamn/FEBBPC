@@ -7,6 +7,7 @@ Usage:
   py tools/rodata.py ROM.gba      list the blocks
 """
 
+import os
 import sys
 
 ROM_BASE = 0x08000000
@@ -23,6 +24,20 @@ BLOCKS = [
     # sine table: 320 signed 16-bit values (4096 = 1.0), a full turn plus a quarter so that
     # 0x080C5AC8 (= +0x80, 64 entries on) reads as a cosine table
     (0x080C5A48, 320 * 2, "table: sine"),
+    # the record at the end address of the table 0x08CE4D28 (0x0801B558 loads that address)
+    (0x08CE5378, 16, "table: records (16 bytes, chapter, text)"),
+    # four RAM buffer addresses (0x02020140, 0x02020940, 0x02021140, 0x02021340), each loaded on
+    # its own by the code at 0x080ABEEC-0x080AC2A8
+    (0x08CE5480, 16, "table: RAM addresses"),
+    # the link cable program: 0x08043348 stores its start (0x08CF0CD0) and its size (the C library
+    # data address 0x08CF634C minus the start) before sending it. It is a whole GBA program: a
+    # cartridge header (title "FIREEMBLEM6", code AFEJ), ARM start-up code, and the packed
+    # program at 0x08CF0F80
+    (0x08CF0CD0, 0x08CF634C - 0x08CF0CD0, "copy: link cable program"),
+    # a stale copy of 0x08CF0CD0-0x08CF6A94 (link cable program and C library data), linked
+    # 0x9520 bytes later: every word equals the first copy's or the first copy's + 0x9520, except
+    # a few in the re-entrancy structure. Nothing points at it.
+    (0x08CFA1F0, 0x08CFFFB4 - 0x08CFA1F0, "unused: stale copy of 0x08CF0CD0-0x08CF6A94"),
     # C library data used by the library code at 0x080C0000-0x080C4000 (malloc and friends):
     # 0x080C00C4 and others load 0x08CF6638, a pointer to the re-entrancy structure at
     # 0x08CF634C (also loaded at 0x080433E4); 0x08CF6650 is the malloc state: 128 bin heads
@@ -36,8 +51,22 @@ BLOCKS = [
 ]
 
 
+FOUND = os.path.join(os.path.dirname(os.path.abspath(__file__)), "found.txt")
+
+
+def found():
+    """The objects of tools/found.txt: (address, size, kind)."""
+    out = []
+    for line in open(FOUND, encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        addr, size, rest = line.split(" ", 2)
+        out.append((int(addr, 16), int(size), rest.split(" | evidence:")[0].strip()))
+    return out
+
+
 def regions(rom):
-    return list(BLOCKS)
+    return list(BLOCKS) + found()
 
 
 def main():

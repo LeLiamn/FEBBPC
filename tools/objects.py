@@ -30,6 +30,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import callargs  # noqa: E402
+import sprites  # noqa: E402
 from thumb import Rom, ROM_BASE  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -123,12 +124,32 @@ def find(rom, calls):
     for a, t, r in calls:
         if t == 0x080C57B4 and r[1] is not None and CODE_END <= r[1] < ROM_BASE + len(rom):
             add(r[1], tilemap_size(rom, r[1]), "tilemap")
+    # raw tile maps (no header) drawn by 0x08066ACC / 0x08066AFC: source, destination, width,
+    # height in r0-r3, 2 bytes per entry
+    for a, t, r in calls:
+        if t in (0x08066ACC, 0x08066AFC) and r[0] is not None and r[2] and r[3]:
+            add(r[0], 2 * r[2] * r[3], "tilemap")
+    # sprite definitions: a u16 count of sprites, then 6 bytes per sprite (OAM attributes 0-2);
+    # bit 15 of the count announces that many 6-byte affine entries first, then the count.
+    # 0x080069F4 and 0x08006A34 store r3 in a sprite queue entry (+0xC); 0x08004388 and
+    # 0x080043B4 pass r2 to the drawing routine they call through a RAM pointer
+    packed = sprites.Packed(rom)
+    for a, t, r in calls:
+        k = {0x080069F4: 3, 0x08006A34: 3, 0x08004388: 2, 0x080043B4: 2}.get(t)
+        if k is not None and r[k] is not None and CODE_END <= r[k] < ROM_BASE + len(rom) - 2:
+            e = packed.frame_end(r[k])
+            if e:
+                add(r[k], e - r[k], "sprite")
     # palettes and copies
     for a, t, r in calls:
         if t == 0x08001084 and r[0] is not None and r[2]:
             add(r[0], r[2], "palette")
         elif t in (0x080505F0, 0x08050634) and r[0] is not None and r[1]:
             add(r[0], r[1], "palette")
+        elif t == 0x08003078 and r[0] is not None and r[2]:
+            # queues a copy {source, destination, size in bytes}, run later (0x08003078
+            # stores the three arguments in a queue entry); destinations are VRAM
+            add(r[0], r[2], "graphics")
         elif t == 0x080BFF98 and r[1] is not None and r[2]:
             add(r[1], r[2], "copy")
         elif t in (0x080BFA0C, 0x080BFA10) and r[0] is not None and r[2] is not None:

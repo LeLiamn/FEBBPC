@@ -282,18 +282,31 @@ LOOPED = [
     (0x08C9F2EC, 16, ("u8", 0), "table: quotes"),
     (0x08C9EDA0, 16, ("u8", 0, 1), "table: quotes"),
     (0x08C9F9F4, 20, ("u8", 0), "table: quotes"),
+    # 0x0801B52C walks 16-byte records from 0x08CE4D28 up to the end address 0x08CE5378, where
+    # a record of -1 stops the other readers
+    (0x08CE4D28, 16, ("u32", 0xFFFFFFFF), "table: records (16 bytes, chapter, text)"),
+    # 0x080AB494 walks words from 0x08CE538C until a negative one (0x080AC398 loads the word
+    # before them)
+    (0x08CE5388, 4, ("u32", 0xFFFFFFFF), "table: word list"),
 ]
 
 
+# Menus: the code passes the address of a 36-byte menu record (0x0801B8D0 loads 0x08B95848,
+# 0x08027AE4 0x08B958FC...); +8 points at its list of 36-byte commands. All 21 menu records sit
+# at 0x08B95824 + 36 * k, and every command list they point at starts at 0x08B94600 + 36 * k:
+# 129 command records up to the first menu.
+MENUS = [(0x08B94600, 36, 129, "table: menu commands"), (0x08B95824, 36, 21, "table: menus")]
+
+
 def looped_regions(rom):
-    regs = []
+    regs = [(base, stride * count, kind) for base, stride, count, kind in MENUS]
     for base, stride, count, kind in LOOPED:
         if isinstance(count, tuple):
             fmt, end = count[:2]
             field = count[2] if len(count) > 2 else 0
             n = 0
-            while struct.unpack_from("<H" if fmt == "u16" else "<B", rom,
-                                     base + stride * n + field - ROM_BASE)[0] != end:
+            code = {"u8": "<B", "u16": "<H", "u32": "<I"}[fmt]
+            while struct.unpack_from(code, rom, base + stride * n + field - ROM_BASE)[0] != end:
                 n += 1
             count = n + 1
         regs.append((base, stride * count, kind))

@@ -1,0 +1,659 @@
+# Objects identified one by one from the code that reads them (addresses, sizes, kinds).
+# One object per line: address size kind: description | evidence
+# Loaded by tools/rodata.py. Found by reading this ROM's code only (tools/thumb.py); the
+# evidence column names the reading code. "no code reference" in it means the size comes from
+# the layout of the data alone.
+0x08000540 32 table: 8 u32 powers of 4 (1,4,0x10..0x4000) used as per-index shift masks by ARM routine 0x08000564 | evidence: ARM ldr r4,[pc,#-28] at 0x08000574 loads 0x08000540, ldr r5,[r4,r3,lsl#2]; 8 words fill the run exactly and ARM code starts at 0x08000564 (literal at 0x08000560)
+0x0800587C 36 code: Thumb function 0x0800587C (computes tile address from struct, ldr 0x02028D70) + 4-byte literal pool | evidence: pointer 0x0800587D at 0x0800540C; disassembles cleanly, bx lr at 0x08005898, pad 0x0800589A, pool word 0x0800589C
+0x08005D24 36 code: Thumb function 0x08005D24 (same as 0x0800587C with <<5) + 4-byte literal pool | evidence: pointer 0x08005D25 at 0x08005C6C; bx lr 0x08005D40, pad, pool 0x08005D44; next function push at 0x08005D48
+0x08014450 68 code: leaf function 0x08014450-0x0801448B + literal pool 0x0801448C-0x08014493 | evidence: disassembly is a clean function ending in bx lr at 0x0801448A; its two pool words are loaded at 0x08014450/0x08014476; target of the Thumb pointer 0x08014451 at 0x08014294
+0x0802D8A4 84 code: Thumb function (VCOUNT-indexed per-line register write) with its two inline literal pools; entry 0x0802D8A5 stored by 0x0802D902 | evidence: disassembly 0x0802D8A4 ldr/ldrh VCOUNT ... bx lr at 0x0802D8F2, literals 0x0802D8D8-0x0802D8E3 and 0x0802D8F4, next function push at 0x0802D8F8
+0x0803240C 100 code: Thumb function 0x0803240C-0x08032461 (bx lr at 0x08032460) + literal pool to 0x08032470 | evidence: disassembly; odd literal 0x08032488->0x0803240D (function pointer); pool words 0x08032434-0x0803246C end the run
+0x0803C8E8 36 code: Thumb function (bx lr at 0x0803C8FE) + literal pool 0x0803C900-0x0803C90C | evidence: disassembly; literal 0x0803C4F0->0x0803C8E9
+0x0803F8D6 2 padding: alignment before function | evidence: halfword 0x0000 between bx at 0x0803F8D4 and function at 0x0803F8D8
+0x0803F8D8 96 code: Thumb function (per-line BLDCNT/BLDALPHA writes) with literal pool 0x0803F928-0x0803F937; entry 0x0803F8D9 referenced by literal 0x0803F94C | evidence: disassembly, bx lr at 0x0803F924, pad 0x0803F926, 4 literal words, known code resumes 0x0803F938
+0x080462DC 26 code: Thumb predicate function (ldrb [r0]; returns 1 if ==1 or 6..7); entry 0x080462DD referenced by literal 0x08046324 | evidence: disassembly ends bx lr 0x080462F4
+0x080462F6 2 padding: alignment | evidence: 0x0000 before push at 0x080462F8
+0x080470B8 12 code: Thumb function storing 1 to byte 0x0203DCE8 (+literal) | evidence: disassembly bx lr 0x080470BE, literal 0x080470C0
+0x080470C4 12 code: Thumb function storing 0 to byte 0x0203DCE8 (+literal) | evidence: disassembly bx lr 0x080470CA, literal 0x080470CC
+0x080470D0 56 code: Thumb function clearing flag bits in struct 0x03002870 (+literal at 0x08047104) | evidence: disassembly bx lr 0x08047102
+0x08047108 60 code: Thumb per-scanline function (VCOUNT, writes to 0x04000042) with literal pool 0x08047134-0x08047143; entry 0x08047109 referenced by literal 0x0804733C | evidence: disassembly bx lr 0x08047132, known code at 0x08047144
+0x0804B594 24 code: Thumb function 0x0804B594 (proc init: [r0+0x44]=*(s16*)0x0203E00C, [r0+0x48]=0, [r0+0xC]=0x0804B5B1) + literal pool 0x0804B5A8 | evidence: pointers 0x0804B595 at 0x0804B48C/0x0804B590; bx lr 0x0804B5A4, pool to 0x0804B5AC
+0x0804B68C 28 code: Thumb function 0x0804B68C (counter at +0x2C, after 8 sets [r1+0xC]=0x0804B6A9) + pool 0x0804B6A4 | evidence: pointer 0x0804B68D at 0x0804B678; bx lr 0x0804B6A0, pool word 0x0804B6A4, next function 0x0804B6A8
+0x0804BC18 76 code: function 0x0804BC18-0x0804BC5F (2 pad bytes and an inline literal at 0x0804BC32-0x0804BC37) + pool word 0x0804BC60 | evidence: clean disassembly ending bx lr at 0x0804BC5E; target of the Thumb pointer 0x0804BC19 at 0x0804BC14
+0x0804BDE0 76 code: Thumb function (bx lr at 0x0804BE26) + pool word 0x0804BE28 | evidence: disassembly; literal 0x0804BDDC->0x0804BDE1
+0x08055BE0 40 code: HBlank handler 0x08055BE0 (if !(DISPSTAT&1): *(u16*)0x04000014 = *(*0x0201FDB4)++) + pool | evidence: pointer 0x08055BE1 at 0x08055DA8; bx lr 0x08055BFA, pool 0x08055BFC-0x08055C07
+0x08055C08 40 code: HBlank handler 0x08055C08 (same, to 0x04000016) + pool | evidence: pointers 0x08055C09 at 0x08055DC8/0x08055E0C; bx lr 0x08055C22, pool to 0x08055C2F
+0x08055C30 60 code: HBlank handler 0x08055C30 (two streams 0x0201FB28->0x0400001A, 0x0201FDB4->0x04000014) + pool | evidence: pointer 0x08055C31 at 0x08055DB4; bx lr 0x08055C58, pool to 0x08055C6B
+0x08055C6C 60 code: HBlank handler 0x08055C6C (0x0201FB28->0x0400001A, 0x0201FDB4->0x04000016) + pool | evidence: pointer 0x08055C6D at 0x08055DD4; bx lr 0x08055C94, pool to 0x08055CA7
+0x08055CA8 40 code: HBlank handler 0x08055CA8 (0x0201FB28->0x0400001A) + pool | evidence: pointer 0x08055CA9 at 0x08055F04; bx lr 0x08055CC2, pool to 0x08055CCF; next function push at 0x08055CD0
+0x08065BFC 40 code: Thumb function (bx lr at 0x08065C16) + literal pool to 0x08065C24 | evidence: disassembly; literal 0x08065C88->0x08065BFD
+0x08065DA0 40 code: function 0x08065DA0-0x08065DBB + pool 0x08065DBC-0x08065DC7 | evidence: bx lr at 0x08065DBA, 3 pool words loaded by it; next function push at 0x08065DC8; Thumb pointer 0x08065DA1 at 0x08065E40
+0x08069D16 2 padding: alignment | evidence: 0x0000 after bx at 0x08069D14
+0x08069D18 140 code: Thumb function swapping buffer pointers 0x0201FB24/0x0201FDB0 etc. with inline literal pools | evidence: disassembly 0x08069D18-0x08069D90 bx lr, literals to 0x08069DA3
+0x08069DA4 60 code: Thumb per-line function (DISPSTAT bit test, copies halfwords from two stream pointers to 0x04000018/0x04000014); entry 0x08069DA5 referenced by literals 0x08069400, 0x080698A8 | evidence: disassembly bx lr 0x08069DCC, literals 0x08069DD0-0x08069DDF, known code 0x08069DE0
+0x080907D4 68 code: Thumb function (bx lr at 0x0809080E) + literal pool to 0x08090818 | evidence: disassembly; literal 0x08090964->0x080907D5
+0x08091324 48 code: Thumb per-line function (VCOUNT 0 -> 0xF8, 0x48 -> 0xFC to 0x04000012) with literal pool 0x0809134C-0x08091353; entry 0x08091325 referenced by literal 0x08091814 | evidence: disassembly bx lr 0x08091348
+0x08095ED8 60 code: Thumb function (bx lr at 0x08095F0A) + literal pool to 0x08095F14 | evidence: disassembly; literal 0x080965EC->0x08095ED9
+0x08098618 56 code: HBlank handler 0x08098618 (VCOUNT+1 lines 0x0C/0x34/0 write BLDCNT 0x04000050) + pool | evidence: pointer 0x08098619 at 0x08098B6C; bx lr 0x08098642, pool 0x08098644-0x0809864F
+0x08098650 16 code: unreferenced-by-literal Thumb function 0x08098650 (strh 0 [r0+0x34], strh 0xFF [r0+0x32], strb 0 [r0+0x30]; bx lr) | evidence: clean disassembly 0x08098650-0x0809865E bx lr, next function push at 0x08098660; no direct bl found (likely called through a pointer table)
+0x080A290C 60 code: function 0x080A290C-0x080A2937 + pool 0x080A2938-0x080A2947 | evidence: bx lr at 0x080A2936, 4 pool words loaded by it; next function at 0x080A2948; Thumb pointer 0x080A290D at 0x080A2A80
+0x080AF864 96 code: Thumb function (bx lr at 0x080AF8B4) + literal pool to 0x080AF8C4 | evidence: disassembly; literal 0x080AFDBC->0x080AF865
+0x080B5FE0 84 code: HBlank handler 0x080B5FE0 (on even lines copies [*0x0203E668 + line*2] to WIN0H 0x04000040) + pool | evidence: pointer 0x080B5FE1 at 0x080B6184; bx lr 0x080B601C, pool to 0x080B6033, next function push 0x080B6034
+0x080BA3A0 44 code: function 0x080BA3A0-0x080BA3BD + pad + pool 0x080BA3C0-0x080BA3CB | evidence: bx lr at 0x080BA3BC; Thumb pointer 0x080BA3A1 at 0x080BA108
+0x080BA3CC 40 code: function 0x080BA3CC-0x080BA3EB + pool 0x080BA3EC-0x080BA3F3 | evidence: bx lr at 0x080BA3EA; next function push at 0x080BA3F4; Thumb pointer 0x080BA3CD at 0x080BA754
+0x080BAB24 148 code: function 0x080BAB24-0x080BABB7 with inline pools at 0x080BAB3A, 0x080BAB70, 0x080BABA6 | evidence: single bx lr at 0x080BABA4, every pool word is loaded by it; next function push at 0x080BABB8; Thumb pointer 0x080BAB25 at 0x080BAD74
+0x080BD8E4 624 code: mixed-mode routine: Thumb entry 0x080BD8E5 (ldrb [r0,5]; add r1,pc,#4; bx r1) switching to ARM at 0x080BD8F0, back to Thumb at 0x080BD944/0x080BD972 (add r0,pc,#0x2F; bx r0 at 0x080BD93C), then ARM again; continues into known code 0x080BDB54 | evidence: disassembly Thumb 0x080BD8E4-0x080BD8EE, ARM 0x080BD8F0-0x080BD940, Thumb 0x080BD944.., ARM inner loops 0x080BDAxx with branches into 0x080BDB54+; referenced by literal 0x080BE564
+0x080BE3DC 64 code: Thumb function 0x080BE3DC (sound-engine track command: reads byte from [r1+0x40], walks list via +0x34 setting flag 0x40) | evidence: pointer 0x080BE3DD at 0x080BE8BC; pop/bx lr 0x080BE41A; 0x080BE41C is a bl target of 0x080BE450
+0x080BE436 2 padding: alignment halfword 0x0000 after bx lr at 0x080BE434 | evidence: next function starts 0x080BE438 (bl target from 0x080BE446)
+0x080BE438 12 code: Thumb helper 0x080BE438 (r2=[r1+0x40]; [r1+0x40]=r2+1; r3=*r2; bx lr) incl. 2-byte pad | evidence: bl target from 0x080BE446/0x080BE45A
+0x080BE444 20 code: Thumb function 0x080BE444 (read arg byte -> [r1+0x19], if 0 call 0x080BE41C) incl. pad | evidence: pointer 0x080BE445 at 0x080BE8B0; bx r12 at 0x080BE454
+0x080BE458 20 code: Thumb function 0x080BE458 (read arg byte -> [r1+0x17], if 0 call 0x080BE41C) incl. pad | evidence: pointer 0x080BE459 at 0x080BE8B4; bx r12 0x080BE468, next function 0x080BE46C
+0x080BF95C 168 code: 10 tiny sound-track command handlers (0x080BF95C, 0x080BF970, 0x080BF984, 0x080BF998, 0x080BF9AC, 0x080BF9C0, 0x080BF9CC, 0x080BF9D8, 0x080BF9EC, 0x080BFA00 = bare bx lr) ending 0x080BFA03 | evidence: each reads a byte from [r1+0x40], stores it in the track and advances the pointer, then bx lr; 0x080BFA01 is in the Thumb handler list at 0x080BE9FC; 0x080BFA04 is the next known function (swi 0x0A)
+0x08193D8C 16 text: hex digit characters "0123456789ABCDEF" (no terminator) | evidence: 0x080050D8 indexes it with (value & 0xF), ldrb
+0x08193D9C 4 padding: zeros | evidence: between the digit table and the string at 0x08193DA0
+0x08193DA0 4 text: string "0" + pad | evidence: 0x08005798 passes it as a string to 0x08005814 when the number is 0
+0x08193E2D 3 padding: zero bytes before 4-aligned table | evidence: table starts at 0x08193E30
+0x08193E30 96 table: 8 records x 12 bytes {u32 func ptr, u32 func ptr, s32 (1/-1)} | evidence: 0x080142D0 loads 0x08193E30, index*12 (r0*3<<2), reads +0,+4,+8; 8 records fill the run to 0x08193E90
+0x08195BAA 2 padding: alignment before palettes | evidence: first palette at 0x08195BAC
+0x08195BAC 128 palette: 4 palettes x 32 bytes (selected by value 0x00/0x80/0x40/0xC0) | evidence: 0x08033B10 returns 0x08195BAC/BCC/BEC/C0C; 0x08033B56 then calls palette copy 0x08001084 with r1=0x20,r2=0x20
+0x081C3AC0 48 table: 12 u32 values | evidence: 0x0801C004/0x08028BFE index it with (byte>>4)*4; next object starts at 0x081C3AF0
+0x081C3AF0 40 table: 10 u32 text ids (0x112F-0x1138) | evidence: 0x080168B2 copies 3x12+4 = 40 bytes to the stack (ldmia/stmia)
+0x081C3B18 32 table: 8 u32 text ids | evidence: 0x08016982 copies 2x12+8 = 32 bytes to the stack
+0x081C3B3F 1 padding: zero byte aligning 0x081C3B40 | evidence: 0x081C3B40 is word-aligned copy source
+0x081C3B40 44 table: 11 u32 text ids (0x1111-0x111B) | evidence: 0x08016A0E copies 3x12+8 = 44 bytes to the stack, indexes by r0*4, passes to 0x08012C60
+0x081C3B74 12 text: 8-space string + NUL, padded to word | evidence: 0x0801B392/0x0801BAEE pass it as string to 0x08004F70
+0x081C3B80 8 table: u32[2] text ids (0x12A9,0x12AA) | evidence: 0x0801B59E/0x0801BCEA load 2 words to stack, indexed by halfword
+0x081C3B88 28 table: u32[7] text ids (0x1248-0x124E) | evidence: 0x0801B674 ldmia/stmia 3+3+1 words to stack, indexed by 0x080BFD20(x,7) result
+0x081C3BA4 12 text: ASCII debug string 'mou dame po' + NUL | evidence: 0x0801B93E passes it to 0x08009FF4
+0x081C3BB0 12 table: u32[3] text ids (0x1254-0x1256) | evidence: 0x0801BDE4 ldmia 3 words to stack
+0x081C3BBC 4 text: string '3rd' + NUL | evidence: 0x0801BE30 alternative string pointer
+0x081C3BC0 4 text: string '2nd' + NUL | evidence: 0x0801BE2A string pointer
+0x081C3CC4 32 table: 8 u32 text ids (0x127B,0x1123-0x1129) | evidence: 0x08026B7A copies 2x12+8 = 32 bytes, indexes r0*4, 0x08012C60
+0x081C3CF0 732 text: 59 Shift-JIS menu label strings (Japanese leftovers, e.g. tutorial/save/unit commands), each 0-terminated and padded to 4 | evidence: pointed at by the 36-byte menu item records 0x08B94600-0x08B957DC (+0 words); ends at the table 0x081C3FCC
+0x081C3FCC 96 table: 16 x 3 u16 (x, y, kind) | evidence: 0x0802D49E reads entry (i&0xF)*3 halfwords +0,+2,+4 in a loop
+0x081C402C 12 table: 12-byte block copied to the stack | evidence: 0x0802D48E ldmia/stmia 3 words
+0x081C4066 2 padding: alignment zeros before the table | evidence: table below starts 4-aligned at 0x081C4068
+0x081C4068 24 table: 6 u32 text ids | evidence: 0x08033422 loop r7=0..5 (cmp r7,#5 ble at 0x0803344E), stride 4, each value passed to 0x08012C60
+0x081D36E8 12 padding: zero bytes before the 20-byte record table | evidence: table starts at 0x081D36F4 (literal 0x080392A4)
+0x081D36F4 640 table: 32 records x 20 bytes (indexed by byte at 0x0203A8EC+0x7D; pointer stored to 0x030013C0) | evidence: 0x08039248-0x08039254 index*5*4 + 0x081D36F4; 640 = 32*20 fills run to 0x081D3974
+0x081D3B67 1 text: NUL terminator of the string '456' at 0x081D3B64 | evidence: byte 0x00 directly after '456'; next object word-aligned at 0x081D3B68
+0x081D3B68 12 table: u32[3] (0x3E,0x14,0x32) | evidence: 0x0803970E ldmia 3 words to stack, indexed by (byte>>6)*4
+0x081D3B74 104 table: 12 records of 8 bytes {u16 id, u16 0, u32 Thumb function} + 8-byte zero terminator | evidence: 0x0803AA9E/0x0803AAFC loop stride 8 until ldrh==0; ids 0x4A..0x58 at 0x081D3B74..0x081D3BCF, zero record 0x081D3BD4
+0x081D3BDC 32 table: 3 records of 8 bytes {u16 id, u16 0, u32 Thumb function} + zero terminator | evidence: 0x0803B9D4/0x0803B9FE loop stride 8 until ldrh==0 (ids 0x69,0x6A,0x6E), 0x0803BA3C indexes the u32 field
+0x081D3BFC 16 table: u32[4] (all 0x38C), song ids read as u16 | evidence: 0x0803C914 ldmia 3 words + 1 word to stack, ldrh [sp+i*4] passed to 0x080BE594
+0x081D516A 150 table: 5x15 s16 indices (rows of 15) | evidence: 0x0803F1FA index (16*r6 - r6 + r2)*2, inner r2=0..14 (cmp #0xE at 0x0803F24E), outer r6=0..4 (cmp #4 at 0x0803F26E) -> 75 halfwords
+0x081D5204 20 table: 5 u32 text ids | evidence: 0x08040694 index r0 bounded by cmp r0,#4 / bhi at 0x08040690, stride 4, passed to 0x08012C60
+0x081D5228 8 text: ASCII "NO DATA" | evidence: literals 0x0803DFE4/0x0803E218/0x0803E2C8/0x0803E310 passed as r0 to 0x0803D948 (string copy into name field)
+0x081D5230 13 text: ASCII "NOT SELECTED" | evidence: literal 0x0803E3D8 passed to 0x0803D948; NUL at 0x081D523C
+0x081D523D 6 text: name in A=0x00 letter code, ends 0x1A ("SETUP") | evidence: pointer table 0x08B98CA8 entry 0
+0x081D5243 9 text: name in A=0x00 letter code, ends 0x1A ("PRACTICE") | evidence: pointer table 0x08B98CAC
+0x081D524C 8 text: name in A=0x00 letter code, ends 0x1A | evidence: pointer table 0x08B98CB0; next object 0x081D5254
+0x081D5254 12 table: 3 u32 indexed by mode byte 0x0203D90C (3 modes, like pointer table 0x08B98CA8) | evidence: 0x0803E63A ldr 0x081D5254 + index*4; also 0x08040864, 0x080412C0; bounded by 0x081D5260
+0x081D5260 3 table: 3 bytes indexed by mode byte 0x0203D90C | evidence: 0x0803E622 ldrb [0x081D5260 + idx]; also 0x0804085C/0x080412B8; next object 0x081D5263
+0x081D5263 13 table: signed byte sequence, -2 special, terminated by -1 (0xFF at 0x081D526F) | evidence: 0x0803EE52 reads ldsb [0x081D5263 + counter], -1 ends (calls 0x08004720), -2 special
+0x081D5270 14 text: ASCII "Erase    Back" NUL-terminated | evidence: literal 0x0803EFBC passed to text draw 0x08005718; next object 0x081D527E (literal 0x0803F370)
+0x081D5288 16 text: ASCII "Back      Entry" + NUL | evidence: passed to string drawer 0x08005718 at 0x0803FA18; NUL at 0x081D5297
+0x081D5298 8 sprite: OAM list, count 1 + 6 bytes | evidence: listed in pointer table 0x08B98ED4 used at 0x0803FBE8 for 0x080069F4; count+6n chain ends exactly on the next referenced list
+0x081D52A0 8 sprite: OAM list, count 1 | evidence: same pointer table 0x08B98ED4; count 1 -> 8 bytes
+0x081D52A8 8 sprite: OAM list, count 1 | evidence: same pointer table 0x08B98ED4
+0x081D52B0 8 sprite: OAM list, count 1 | evidence: same pointer table 0x08B98ED4
+0x081D52B8 8 sprite: OAM list, count 1 | evidence: pointer table 0x08B98EE4 (0x0803FBCC/0x0803FBDC for 0x080069F4)
+0x081D52C0 14 sprite: OAM list, count 2 | evidence: pointer table 0x08B98EE4; 2+2*6
+0x081D52CE 8 sprite: OAM list, count 1 | evidence: pointer table 0x08B98EE4
+0x081D52D6 8 sprite: OAM list, count 1 | evidence: pointer table 0x08B98EE4; ends at 0x081D52DE, the next literal target
+0x081D52DE 8 sprite: OAM list, count 1 | evidence: literal 0x0803FC70 passed as r3 to 0x080069F4 at 0x0803FC0C; ends at literal target 0x081D52E6
+0x081D52E6 26 sprite: OAM list, count 4 | evidence: literal 0x0803FC78 -> 0x080069F4; 2+4*6 ends at literal target 0x081D5300
+0x081D5300 20 sprite: OAM list, count 3 | evidence: literal 0x0803FC7C -> 0x080069F4; ends at literal target 0x081D5314
+0x081D5314 8 sprite: OAM list, count 1 | evidence: literal 0x0803FC74 -> 0x080069F4; ends at literal target 0x081D531C
+0x081D531C 14 sprite: OAM list, count 2 | evidence: literal 0x0803FCC0 -> 0x080069F4 at 0x0803FCB0; 2+2*6 = 0x081D532A, where 0xFF filler starts
+0x081D5355 3 padding: zero bytes aligning the next table to a word | evidence: next object 0x081D5358 is word-aligned and read as words
+0x081D5358 60 table: 3 rows x 5 u32 (text id + 4 values: 0x769,0xE,0x11,0x76E,0x76F / 0x76A,0x10,0x17,0x76B,0x76C / 0x76D,...) | evidence: 0x080411DC loop r5=0..2 stride 0x14 (adds r6,#0x14) reading [r6] as text id; 0x08042182/0x08042370 index (row*5+col)*4+4; [+0x18]/[+0x1C] read at 0x08041226; ends at copy run 0x081D5394
+0x081D539A 2 padding: alignment zeros | evidence: table below is 4-aligned
+0x081D539C 20 table: 5 u32 text ids (first is 0) | evidence: 0x08041838 index*4 -> 0x08012C60; size = distance to the next referenced table 0x081D53B0 (index is an argument, range not bounded in code)
+0x081D53B0 24 table: 6 u32 text ids (first is 0) | evidence: 0x08041850 index*4 -> 0x08012C60; ends at the string 0x081D53C8 (index range not bounded in code)
+0x081D53C8 3 text: ASCII "Pt" + NUL | evidence: passed as r3 to 0x08005B18 (text draw) at 0x0804182C
+0x081D53F2 2 padding: zeros aligning 0x081D53F4 | evidence: word-aligned copy source follows
+0x081D53F4 40 table: 10 u32 text ids/-1 | evidence: 0x080423CE copies 3x12+4 = 40 bytes to the stack
+0x081D541C 10 table: 5 (x, y) byte pairs | evidence: 0x0804283C reads [idx*2+1], 0x080425F4 reads +0/+1, 0x080426A4 base+8; pairs end at the next run (0x081D5426 copy)
+0x081D546C 4 text: ASCII string 'END' + NUL | evidence: 0x08043606 passes it as r2 to 0x0800530C (8,16,string)
+0x081D5470 16 table: 4 rows x 4 bytes, permutations of 0..3 (slot order per byte index) | evidence: 0x0804421E/0x08044D48 read [base + byte6*4 + i]; byte6 selects row, i<4; next table at 0x081D5480
+0x081D5480 16 table: 4 rows x 4 bytes, permutations of 0..3 | evidence: 0x0804431E/0x080445C8 read [base + byte6*4 + byte32]; result used as index into 0x081D54E0 (x2) ; next table at 0x081D5490
+0x081D5490 80 table: 4 groups x 5 pairs of s16 (x,y) coordinates | evidence: 0x08044D68 index (r7*5+r6) with r6 0..4; 0x08046058 ldsh [i*4] and [i*4+2]; ends at 0x081D54E0
+0x081D54E0 8 table: 4 pairs of bytes (x,y in tiles: 1,16 / 24,16 / 24,1 / 1,1) | evidence: 0x080445E0 reads [slot*2] and [slot*2+1], slot 0..3 from table 0x081D5480; 0x08044390 same (<<3 +8 pixels)
+0x081D5556 70 sprite: 5 OAM frames (u16 count + count x 6 bytes), 14 bytes each at 0x081D5556/5564/5572/5580/558E | evidence: pointer table 0x08B9A3F0 (indexed by proc byte +0x2F at 0x0804800E) points to each; passed to 0x080069F4
+0x081D559C 6 table: 3 u16 OAM attribute-2 bases (0x5400,0x4400,0x3000) | evidence: 0x0804801C indexes it by proc byte +0x2E *2; next frame at 0x081D55A2 (pointer table)
+0x081D55A2 60 sprite: 3 OAM frames of count 3 (20 bytes each) at 0x081D55A2/55B6/55CA | evidence: pointer table 0x08B9A404-0x08B9A40C; count+6n sizes end exactly at run end
+0x081D55FE 86 sprite: 4 OAM frames (count 4,3,4,2) at 0x081D55FE/5618/562C/5646 | evidence: 0x08048316/0x08048336/0x080487AC load each and call 0x080069F4; count*6+2 reaches each next reference and the run end
+0x081D569C 8 sprite: OAM object list {u16 count=1, 1 x (attr0,attr1,attr2)} | evidence: pointed to by data word 0x08B9A510; same layout as lists 0x081D56AC.. drawn via 0x080069F4
+0x081D56A4 8 sprite: OAM object list {u16 count=1, 1 x 3 u16 attrs} | evidence: pointed to by data word 0x08B9A514; count 1 -> 2+6 bytes, next list starts 0x081D56AC
+0x081D56AC 14 sprite: OAM object list {u16 count=2, 2 x 3 u16 attrs} | evidence: 0x08048944 passes it as r3 to 0x080069F4; count 2 -> 14 bytes, next list 0x081D56BA referenced by 0x0804895A
+0x081D56BA 14 sprite: OAM object list (count 2) | evidence: 0x0804895A -> 0x080069F4; 2+2*6 bytes
+0x081D56C8 14 sprite: OAM object list (count 2) | evidence: 0x0804896C -> 0x080069F4; 2+2*6 bytes
+0x081D56D6 14 sprite: OAM object list (count 2) | evidence: 0x08048980 -> 0x080069F4; 2+2*6 bytes, ends at 0x081D56E4 (next literal target)
+0x081D56E4 64 table: 16 pairs of s16 (x,y offsets for the four corner sprites, per animation step; last pair 0,0) | evidence: 0x08048928 reads ldsh [n*4] and [(2n+1)*2] with n = s16 at struct+0x4C; end taken from the next known table at 0x081D5724 (count not bounded in code)
+0x081D5744 8 sprite: sprite frame, count 1 + 6-byte OAM entry | evidence: literal 0x0804905C passed as r3 (object list) to sprite queue 0x080069F4 from 0x08049012; 2+1*6 bytes, next object 0x081D574C
+0x081D574C 14 sprite: sprite frame, count 2 | evidence: literal 0x08049060 (same function 0x08048E7C); 2+2*6 = 14 reaches 0x081D575A
+0x081D575A 50 sprite: sprite frame, count 8 | evidence: literal 0x080491EC passed as r3 to 0x080069F4 at 0x080491DE; 2+8*6 = 50 reaches 0x081D578C
+0x081D578C 20 sprite: sprite frame, count 3 | evidence: literal 0x0804927C passed as r3 to 0x080069F4 at 0x0804926E; 2+3*6 = 20 reaches 0x081D57A0
+0x081D57A0 12 text: Shift-JIS menu label (5 full-width chars, NUL, pad) | evidence: pointed from menu record 0x08B9A62C (records with handler 0x0804A8F9); NUL at 0x081D57AA, next string 0x081D57AC
+0x081D57AC 12 text: Shift-JIS menu label (5 full-width chars, NUL, pad) | evidence: pointed from menu record 0x08B9A608; NUL at 0x081D57B6
+0x081D57B8 4 text: empty string (NUL + pad) | evidence: pointed from menu records 0x08B9A674/698/6BC/6E0/704
+0x081D57BC 96 table: 3 window-frame tile sets x 32 bytes (16 u16 tile entries, 4x4 corner/edge/fill pieces) | evidence: pointer table 0x08B9A824 (entries 0x081D57BC/DC/FC) indexed in 0x08049B90; 0x08049B78 reads ldrh [r5+0x0..0x1E] (all 16 halfwords)
+0x081D581C 32 table: 4th window-frame tile set (16 u16) | evidence: literal 0x0804A12C in 0x0804A0C8 (reads +0xC/+0xE), same 32-byte layout as above; next 8 bytes not proven
+0x081D7DD1 3 padding: zero bytes after the LZ77 stream ending at 0x081D7DD1, aligning the palette | evidence: palette literal 0x081D7DD4 is word-aligned
+0x081D7DD4 128 palette: 4 x 16 colours (each starts 0x5355,...) | evidence: 0x0804A158 passes it to palette copy 0x08001084 with size r2<<5 (caller-supplied count); 4 palettes of identical layout fill the gap to the LZ77 stream at 0x081D7E54 (count not fixed in code)
+0x081D7EE1 3 padding: zero bytes before halfword-aligned list | evidence: list starts 0x081D7EE4
+0x081D7EE4 28 table: s16 sequence terminated by -1 (13 values + 0xFFFF) | evidence: 0x0804DF06 reads ldsh [0x081D7EE4 + [proc+0x2C]*2], -1 ends; 0xFFFF at 0x081D7EFE, next list 0x081D7F00
+0x081D7F00 34 table: screen-shake offset list, 8 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: literals 0x0804E87C/0x0804E8FC/0x0804EB40, table 0x08B9ADAC; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D7F20, lists chain exactly to run end
+0x081D7F22 74 table: screen-shake offset list, 18 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: literals 0x0804E88C/0x0804EAF4/0x08050840, table 0x08B9ADB4; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D7F6A, lists chain exactly to run end
+0x081D7F6C 74 table: screen-shake offset list, 18 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: literals 0x0804E89C/0x0804EB00, table 0x08B9ADBC; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D7FB4, lists chain exactly to run end
+0x081D7FB6 74 table: screen-shake offset list, 18 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: literals 0x0804E8AC/0x0804EB0C/0x080508E8, table 0x08B9ADC4; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D7FFE, lists chain exactly to run end
+0x081D8000 74 table: screen-shake offset list, 18 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: literal 0x0804E8BC, table 0x08B9ADCC; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D8048, lists chain exactly to run end
+0x081D804A 106 table: screen-shake offset list, 26 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: literal 0x0804E8CC, table 0x08B9ADD4; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D80B2, lists chain exactly to run end
+0x081D80B4 178 table: screen-shake offset list, 44 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: literal 0x0804E8DC; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D8164, lists chain exactly to run end
+0x081D8166 18 table: screen-shake offset list, 4 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: table 0x08B9ADDC; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D8176, lists chain exactly to run end
+0x081D8178 34 table: screen-shake offset list, 8 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: table 0x08B9ADE4; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D8198, lists chain exactly to run end
+0x081D819A 18 table: screen-shake offset list, 4 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: table 0x08B9ADEC; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D81AA, lists chain exactly to run end
+0x081D81AC 18 table: screen-shake offset list, 4 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: table 0x08B9ADF4; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D81BC, lists chain exactly to run end
+0x081D81BE 18 table: screen-shake offset list, 4 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: table 0x08B9ADFC; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D81CE, lists chain exactly to run end
+0x081D81D0 150 table: screen-shake offset list, 37 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: literal 0x0804EB18; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D8264, lists chain exactly to run end
+0x081D8266 306 table: screen-shake offset list, 76 x {s16 dx, s16 dy} + 0x7FFF end halfword | evidence: literal 0x0804EB24; stored to proc+0x44 and read by 0x0804E900 (entry=[+0x44]+idx*4, ends when x==0x7FFF); terminator at 0x081D8396, lists chain exactly to run end
+0x081D8508 10 table: u16[5] | evidence: 0x08052ECA selects it, 0x08052F0A reads ldrh [base + s16 i*2]; sibling tables start every 10 bytes (0x081D8512, 0x081D851C, 0x081D8526, 0x081D8530, 0x081D853A, 0x081D8544)
+0x081D8512 10 table: u16[5] | evidence: 0x08052F2C selects it, read at 0x08052F3A as u16[i]; next sibling 0x081D851C
+0x081D851C 10 table: u16[5] | evidence: 0x08052E74/0x08052EA8 select it, read at 0x08052F0A; next sibling 0x081D8526
+0x081D8526 10 table: u16[5] | evidence: 0x08052F44 selects it, read at 0x08052F52 as u16[i]; next sibling 0x081D8530
+0x081D8530 10 table: u16[5] | evidence: 0x08052F50 selects it, read at 0x08052F58 as u16[i]; next sibling 0x081D853A
+0x081D853A 10 table: u16[5] | evidence: 0x08052ED4/0x08052F38 select it, read as u16[i]; next sibling 0x081D8544 (same kind, already mapped as 'tilemap')
+0x081D856C 40 table: 10 records of 4 bytes {id, value, -1/id, value} | evidence: 0x0805176A indexes by byte*4 (byte from 0x081D8594)
+0x081D8594 5 table: 5 bytes indexed by the 0..4 halfword at 0x0203E02C | evidence: 0x08051760; next table at 0x081D8599
+0x081D8599 5 table: 5 bytes, same index | evidence: 0x080518B8; next table at 0x081D859E
+0x081D859E 5 table: 5 bytes, same index | evidence: 0x080518BC
+0x081D85A3 1 padding: aligns 0x081D85A4 | evidence: zero bytes up to an aligned object
+0x081D85A4 10 table: 5 u16 (0,0x20,0xF0,0,0) indexed by the same 0..4 halfword *2 | evidence: 0x0805147C; NOTE extends 5 bytes into the following run marked padding (0x081D85A9)
+0x081D8C32 2 padding: zeros aligning 0x081D8C34 | evidence: zero bytes up to an aligned object
+0x081D8C34 180 tilemap: 15x6 map entries | evidence: 0x0804CECC: rows<=6, source offset (6-rows)*30, width 0xF to 0x08066ACC; next map at 0x081D8CE8
+0x081D8CE8 180 tilemap: 15x6 map entries | evidence: 0x0804CF06 same pattern, width 0xF
+0x081D8D9C 210 tilemap: 15x7 map entries | evidence: 0x0804C5EE: rows<=7, offset (7-rows)*30, width 0xF
+0x081D8E6E 2 padding: zeros aligning 0x081D8E70 | evidence: zero bytes up to an aligned object
+0x081D8E70 224 tilemap: 16x7 map entries | evidence: 0x0804C62C width 0x10 to 0x08066ACC, rows<=7; 224 bytes end exactly at the run end
+0x081D916E 2 padding: zeros aligning 0x081D9170 | evidence: zero bytes up to an aligned object
+0x081D9170 384 graphics: 12 4bpp tiles (digits 0-9, tile 10 dash, tile 11 blank) | evidence: 0x0804C34E copies tile (digit<<5) with CpuSet 16 halfwords; digits come from 0x0804C168 which emits 0-11 (0xB blank, 0xA for -1); NOTE extends 40 bytes into the following run marked padding (0x081D92C8)
+0x081D9330 128 palette: 4 palettes of 32 bytes | evidence: 0x0804C2B6 base + idx*32, CpuFastSet 8 words (0x080BFA0C r2=8); count = distance to the tile block 0x081D93B0 (index is a RAM variable)
+0x081D93B0 512 graphics: 16 4bpp tiles (overlaps the 70-byte "padding" run up to 0x081D95B0) | evidence: 0x0804C130 tile index = halfword or 0xF if 0xFF, base + idx*32, CpuFastSet 8 words -> indices 0..15
+0x081D97F0 768 graphics: tiles copied whole (run + following 64-byte padding up to 0x081D9AF0) | evidence: 0x0804BAC2 queued copy 0x08003078 size r2=0xC0<<2=0x300
+0x081D9AF0 768 graphics: tiles | evidence: 0x0806FFB8 queued copy 0x08003078 size 0xC0<<2=0x300 (also 32-byte tiles indexed at 0x0804BB9C)
+0x081D9DF0 352 graphics: tiles | evidence: 0x0806FFCE queued copy 0x08003078 size 0xB0<<1=0x160; ends at tile map 0x081D9F50
+0x081DA202 2 padding: alignment zeros | evidence: palettes below are 4-aligned
+0x081FB451 3 padding: zero bytes after the LZ77 stream ending at 0x081FB451 | evidence: palette at 0x081FB454 is word-aligned
+0x081FB454 32 palette: 16 colours | evidence: 0x08062F9C/0x08062FAE pass it to 0x080505F0 with r1=0x20 -> CpuFastSet 0x080BFA0C count (0x20<<9)>>11 = 8 words; sibling palettes 0x081FB474/0x081FB494 loaded the same way
+0x0826D3D2 2 padding: alignment before palette | evidence: palette starts 0x0826D3D4
+0x0826D3D4 512 palette: 16 palette frames x 32 bytes (palette animation; object extends over the 30-byte "padding" run 0x0826D5B6 which is its last frame's zero colours) | evidence: 0x0805D904 stores 0x0826D3D4 to proc+0x4C (alternative 0x0826D5D4 = +0x200); 0x0805D940 copies [+0x4C]+frame*32, 0x20 bytes via 0x08050634; frame script 0x081E8DE2 uses frames 0..15; the alternative bank starts exactly 512 bytes later
+0x0827C006 2 padding: alignment before palette | evidence: palette starts 0x0827C008
+0x0827C008 32 palette: one 16-colour palette | evidence: 0x08057BD8 stores it to proc+0x4C; 0x08057C0C-0x08057C14 CpuFastSet [+0x4C] -> 0x020165C8 with r2=8 words (32 bytes)
+0x082DCA8B 1 padding: zero byte aligning 0x082DCA8C | evidence: zero bytes up to an aligned object
+0x082DCA8C 160 palette: 5 palettes of 16 colours | evidence: 0x08056FF4 source = base + r1*32, size 0x20 to 0x08050634; 5 x 32 bytes end at run end
+0x083F3074 128 palette: 2 colour-cycle strips of 32 colours (second at +0x40) | evidence: 0x0806A0AC/0x08074C18 copy 14 bytes from base+(t&15)*2 and from base+0x40+(t&15)*2 via 0x08001084 (max read 0x083F30E0; the strips repeat to 0x083F30F4)
+0x083F41CB 1 padding: alignment zero | evidence: palettes below 4-aligned
+0x083F41CC 128 palette: 4 palettes of 32 bytes (0x083F41CC/41EC/420C/422C) | evidence: one is returned by 0x0806FB4C (literals 0x0806FB7C/84/8C/94), caller 0x0806FC14 copies it with 0x08001084 r2=0x20
+0x083F62F4 32 palette: 16-colour palette | evidence: literal 0x08076284 passed as r2 to 0x08071E4C, stored to proc+0x54; 0x08071F46 copies [+0x54] with palette copy 0x08001084 r1=0x80 r2=0x20
+0x083F6314 32 palette: 16-colour palette | evidence: literal 0x08076248 passed as r2 to 0x08071E4C (same path, 0x20 bytes)
+0x083F695C 32 palette: 16-colour cycling strip for the palette-rotation process | evidence: 0x08071852/0x080718A0 call 0x08014728/0x08014740(ptr, palofs 0x80, 0x20, speed) -> 0x080146EC: +0x32 = 0x20/2 = 16 colours; rotation 0x08014758 copies ptr[k..16) and ptr[0..k) via 0x08001084, so 32 bytes read
+0x083F697C 32 unused: byte-identical copy of the strip at 0x083F695C | evidence: xref.py finds no literal or data word pointing into 0x083F697C..0x083F699B; ends at LZ77 stream 0x083F699C
+0x083F71C2 2 padding: zero halfword after the LZ77 stream, aligning the strip | evidence: 0x083F71C4 is word-aligned
+0x083F71C4 32 palette: 16-colour cycling strip (0x5355 then a 15-step blue wave) | evidence: 0x08073B94 calls 0x08014728(ptr, 0x80, 0x20, 4) -> rotation of 0x20/2 = 16 colours (0x08014758); ends at tilemap 0x083F71E4
+0x083FC174 4 table: u8[4] (0x0A,0x09,0x08,0x07) priority/order values | evidence: 0x0806EF94 reads ldrb [base + [r7+8]] into the low bits of a halfword at +0x1E; bounded by word-aligned pointer data at 0x083FC178 (data word 0x083FC180 also points to it)
+0x083FC4DC 16 pointers: 4 words (0x0202BBB8, 0x03002870, 0x083F7474, 0x08272DBC), no reference | evidence: values only
+0x083FC4EC 16 table: byte list 00 00 01 01 .. 06 06 ended by 0xFF + 1 pad | evidence: 0x08072EC8 reads [base+counter], stops on 0xFF (0x08072ED8)
+0x083FC4FC 12 pointers: 3 words 0x02023C60, 0x083F8148, 0x083FC4EC (the same constants the function 0x08072E5C uses), no reference | evidence: values only
+0x083FC51B 1 padding: zero byte after the 0xFF-terminated byte list ending 0x083FC51A, aligning the pointer words at 0x083FC51C | evidence: alignment
+0x083FC534 15 table: u8 frame list 0,0,1,1,...,6,6 terminated by 0xFF | evidence: 0x08073134 stores ptr, reads ldrb [ptr + counter(+0x48)] each step; 0x08073160 ends the process when byte == 0xFF (at 0x083FC542)
+0x083FC543 1 padding: zero byte aligning the pointer words at 0x083FC544 | evidence: alignment after 0xFF terminator
+0x083FC5D4 47 table: byte sequence terminated by 0xFF (0xFF at 0x083FC602), one byte per frame | evidence: 0x08073A0A-0x08073A0E ldrb [0x083FC5D4 + counter(+0x48)], 0x08073A2A-0x08073A2E ends the proc when byte == 0xFF; also pointed from 0x083FC60C
+0x083FC603 1 padding: zero byte after 0xFF terminator | evidence: aligned word data resumes at 0x083FC604
+0x083FC91C 8 pointers: u32[2] ROM pointers (0x081A71E8, 0x081A73A8) | evidence: 0x0807C422 loads both words (ldr [r0,#4], ldr [r0]) to a 2-entry stack array; ends at run end 0x083FC924
+0x083FC938 28 table: const struct copied to stack | evidence: 0x0807DE22 ldmia/stmia 12+12 bytes + ldr/str 4
+0x083FC954 12 table: const struct copied to stack | evidence: 0x0807DEB2 ldmia/stmia 3 words
+0x083FC960 12 table: const struct copied to stack | evidence: 0x0807DF2C ldmia/stmia 3 words
+0x083FC96C 16 table: const struct copied to stack | evidence: 0x0807DFEC 3 words + 1 word
+0x083FC97C 12 table: const struct copied to stack | evidence: 0x0807E092 3 words
+0x083FC988 12 table: const struct copied to stack | evidence: 0x0807E132 3 words
+0x083FC994 8 pointers: 2 words copied to stack | evidence: 0x0807E6A0 ldr [r0,#0] and [r0,#4]
+0x083FC99C 24 text: Shift-JIS string + NUL (21) + 3 pad | evidence: passed to 0x0807BBF8 at 0x0807F186; next string literal at 0x083FC9B4
+0x083FC9B4 16 text: Shift-JIS string + NUL (13) + 3 pad | evidence: 0x0807F196 -> 0x0807BBF8; next literal 0x083FC9C4
+0x083FC9C4 16 text: Shift-JIS string + NUL (15) + 1 pad | evidence: literal 0x0807F1B0 -> 0x0807BBF8
+0x083FC9D4 24 text: Shift-JIS string + NUL (21) + 3 pad | evidence: literal 0x0807F1C0 -> 0x0807BBF8
+0x083FC9EC 16 text: Shift-JIS string + NUL (15) + 1 pad | evidence: literal 0x0807F1D0 -> 0x0807BBF8; ends at run end 0x083FC9FC
+0x083FD4C1 3 padding: zeros aligning 0x083FD4C4 | evidence: zero bytes up to an aligned object
+0x083FD4C4 256 palette: 4 colour-cycle strips of 32 colours (64 bytes each) | evidence: 0x08080AA6 source = base + r5*64 + (t&15)*2, CpuSet 11 halfwords; 4 strips end at run end
+0x083FDD1C 96 palette: 48-colour ramp read through a sliding 16-colour window | evidence: 0x0801D200/0x0801D248 load 0x083FDD1C + (timer>>1 & 31)*2 and copy 0x20 bytes with 0x08001084; max read 62+32=94 bytes, next ramp starts +0x60
+0x083FDD7C 96 palette: 48-colour ramp, same sliding window | evidence: 0x0801D218 literal 0x0801D260, same pattern
+0x083FDDDC 96 palette: 48-colour ramp, same sliding window | evidence: 0x0801D230 literal 0x0801D264; ends at run end 0x083FDE3C
+0x083FE270 10 tilemap: 2x2 tile map (header 01 01 + 4 entries) | evidence: structure only, no code reference found (header w-1/h-1 format; next tile map header at 0x083FE27C after 2 zero bytes)
+0x083FE27A 2 padding: zero halfword | evidence: structure only
+0x083FE27C 16 tilemap: 7x1 tile map (header 06 00 + 7 entries 4..10) | evidence: structure only; size 2+7*2 reaches LZ77 header at 0x083FE28C
+0x083FE28C 108 compressed: LZ77 stream (0x10 header, 626 bytes out) + 1 pad byte | evidence: structure only: decodes to exactly 626 bytes with valid back references, last byte at 0x083FE2F6, pad to 0x083FE2F8
+0x083FE2F8 320 palette: bank of 10 palettes x 32 bytes (variant A) | evidence: 0x08082058 picks base 0x083FE2F8 (flag bit0) else 0x083FE438, adds 0x20/0x40/0x80/0xC0/0x100 by flag bits and copies 0x20 bytes (0x08001084); base B = A+0x140; 0x080A6576/0x080A6590 blend colours 9-15 of A+0x12/+0x32 with B+0x12/+0x32
+0x083FE438 320 palette: bank of 10 palettes x 32 bytes (variant B) | evidence: literal 0x080820C4 (default base in 0x08082078); 10 palettes reach the run end 0x083FE578 where the next compressed object starts
+0x0840433A 2 padding: zero halfword after the LZ77 stream, aligning graphics | evidence: 0x0840433C word-aligned
+0x0840433C 128 graphics: 4 tiles 4bpp | evidence: 0x08084F58 (case 5) -> CpuFastSet 0x080BFA0C to 0x06002E00 with r2=0x20 words = 128 bytes
+0x084043BC 128 graphics: 4 tiles 4bpp | evidence: 0x08084F60 (case 6) -> CpuFastSet r2=0x20 words = 128 bytes; siblings 0x0840443C/0x084044BC (cases 7/8) follow contiguously
+0x0840453C 32 palette: 16 colours | evidence: 0x08084E42 -> 0x08001084(ptr, slot<<5, 0x20)
+0x0840455C 32 palette: 16 colours | evidence: 0x08084E4C -> 0x08001084(ptr, slot<<5, 0x20)
+0x0840457C 32 palette: 16 colours | evidence: 0x08084E54 -> 0x08001084(ptr, slot<<5, 0x20); ends at tilemap 0x0840459C
+0x084049A0 176 table: 11 records of 16 bytes {dest, src/text ptr, byte w, byte h, -, text-id pointer} | evidence: 0x0807FE0A passes it to 0x0807FA48, which steps 16 bytes while word +0 != 0 (0x0807FA7A-0x0807FA80); NOTE the zero end record is the 16 bytes at 0x08404A50 (next run)
+0x08404A60 80 table: 5 records x 16 bytes {u32 text buffer 0x0200xxxx, u32 BG map dest 0x0200xxxx, u8, u8, u16, u32 ptr to text id} (list ends with an all-zero 16-byte record at 0x08404AB0, currently classed padding, which belongs to this table) | evidence: 0x080800E2 passes it to 0x0807FA48, which loops 16-byte records until word[+0]==0, reads +0,+4,+8,+9,+0xC ([+0xC] -> text id -> 0x08012C60)
+0x08404BA0 26 text: ASCII format "none chapter message = %c" + NUL | evidence: 0x0808214C passed as format to 0x080C0088 (sprintf to stack)
+0x08404BBA 2 padding: zeros to 4-alignment | evidence: next object at 0x08404BBC
+0x0840628C 32 table: 16 u16 colors (fade ramp) | evidence: 0x08048366 index ((rand&0x3F)>>2)*2 -> 0..15
+0x084073FE 2 padding: zero halfword after the tilemap ending 0x084073FE | evidence: next table word-aligned
+0x08407400 32 palette: u16[16] colour cycle (grey ramp) | evidence: 0x080961F2/0x08097682 read ldrh [base + ((frame>>2)&0xF)*2] and store it into the palette buffer, so 16 entries
+0x08407420 32 unused: u16[16] colour cycle of the same shape (0x0000..0x00BE..0x0000), no reference found | evidence: xref.py finds no literal/data word into 0x08407420..0x0840743F; bounded by the LZ77 stream at 0x08407440
+0x0840F348 16 table: u32[4] (0,1,2,1) | evidence: 0x0808928C ldmia 3 words + 1 word to stack, indexed by ((byte+0x3B)>>3)&3
+0x0840F358 28 table: u32[7] (0x14,0x1D,0x1C,0x1B,0x1A,0x19,0x18) | evidence: 0x0808B3F6 ldmia 3+3 words + 1 word to stack; ends at pointer table 0x0840F374
+0x0840F384 16 table: const struct copied to stack | evidence: 0x0808EA90 3 words + 1 word
+0x0840F394 32 table: const struct copied to stack (extends 11 bytes into the following padding run, to 0x0840F3B4) | evidence: 0x0809140C ldmia/stmia 3+3+2 words
+0x0840F3E4 12 table: 3 u32 text-buffer pointers (0x02012A70/78/90) copied as a const local array | evidence: 0x08094EFE ldmia 3 words from 0x0840F3E4 into stack, each passed to 0x080054E0
+0x0840F3F0 32 table: const 32-byte struct (copied as local) - 8 words; extends over the 19-byte padding run 0x0840F3FD-0x0840F40F | evidence: 0x08094FF4 copies 3+3+2 words (32 bytes) from 0x0840F3F0 to sp+8; same layout as the 32-byte block at 0x0840F3C4
+0x0840F420 4 text: string '%' + NUL, padded to word | evidence: 0x0809B5C2 passes it as r3 (string) to text draw 0x08005B18
+0x0840F424 12 table: u32[3] (0x1B,0x1A,0x19) | evidence: 0x0809C666 ldmia 3 words to stack
+0x0840F430 8 text: save signature string 'AGB-FE7' + NUL | evidence: 0x0809E516 compares save data against it with 0x080130B4; 0x0809E5B4 copies it with 0x080130DC
+0x0840F438 160 table: 10 records of 16 bytes {u32 value (0xC84..0x15D), char name[12] ('Noble','Sniper',...,'Paladin')} default ranking/score list | evidence: 0x080A1B5A loop r7=9..0 (subs/bge at 0x080A1BD4), stride adds r4,#0x10, name read at +4 (r8=base+4); ends 0x0840F4D8 = run end
+0x08411F31 3 padding: zero bytes before aligned byte map | evidence: map starts 0x08411F34
+0x08411F34 363 tilemap: 19x19 byte tile map (header bytes w-1=0x12, h-1=0x12, then 361 tile bytes) | evidence: 0x080A3808 passes it to 0x08001F3C (r3=5 row shift), which reads header bytes 0/1, data at +2, ldrb per tile, rows h-1..0 and columns w-1..0; 2+19*19 = 363
+0x0841209F 1 padding: zero byte before compressed object 0x084120A0 | evidence: map ends 0x0841209E
+0x08413A10 64 palette: 2 palettes | evidence: 0x080A3708 -> 0x080A5130 (halfword copy of r2*16 halfwords, r2=2)
+0x08418DA8 12 table: const struct copied to stack | evidence: 0x080A7492 ldmia/stmia 3 words
+0x08418DB4 12 table: 3 words copied to stack, indexed word | evidence: 0x080A77C6 ldmia/stmia 3 words
+0x08418E18 40 table: 10 u32 text ids copied to stack | evidence: 0x080AAAB2 3x(3 words) + 1 word
+0x08418E40 2 text: ASCII "%" + NUL | evidence: 0x080AC358 passed to string drawer 0x08005718
+0x084218A6 2 padding: zero halfword after the LZ77 stream ending 0x084218A6 | evidence: table at 0x084218A8 word-aligned
+0x084218A8 48 table: u32[12] text ids (0x10F4..0x10FF, two groups of 6) | evidence: 0x080AF9B0 ldmia/stmia 4x3 words = 12 words to stack
+0x084218D8 8 text: ASCII class name 'Lord' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE61AC,0x08CE63A4,0x08CE64F4 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084218E0
+0x084218E0 12 text: ASCII class name 'Cavalier' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE61C8,0x08CE6660,0x08CE67E8 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084218EC
+0x084218EC 16 text: ASCII class name 'Pegasus Knight' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE61E4,0x08CE667C,0x08CE6804 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084218FC
+0x084218FC 8 text: ASCII class name 'Archer' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6200,0x08CE6698 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421904
+0x08421904 8 text: ASCII class name 'Fighter' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE621C,0x08CE66B4 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x0842190C
+0x0842190C 8 text: ASCII class name 'Cleric' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6238 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421914
+0x08421914 8 text: ASCII class name 'Mage' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6254,0x08CE66D0 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x0842191C
+0x0842191C 8 text: ASCII class name 'Thief' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6270,0x08CE6708 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421924
+0x08421924 8 text: ASCII class name 'Nomad' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE628C (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x0842192C
+0x0842192C 8 text: ASCII class name 'Bard' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE62A8 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421934
+0x08421934 8 text: ASCII class name 'Monk' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE62C4 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x0842193C
+0x0842193C 8 text: ASCII class name 'Knight' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE62E0,0x08CE6724 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421944
+0x08421944 8 text: ASCII class name 'Brigand' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE62FC (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x0842194C
+0x0842194C 12 text: ASCII class name 'Mercenary' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6318,0x08CE6740 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421958
+0x08421958 8 text: ASCII class name 'Soldier' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6334 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421960
+0x08421960 8 text: ASCII class name 'Shaman' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6350,0x08CE675C (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421968
+0x08421968 8 text: ASCII class name 'Paladin' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE636C,0x08CE6778 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421970
+0x08421970 8 text: ASCII class name 'General' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6388,0x08CE67B0 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421978
+0x08421978 12 text: ASCII class name 'Myrmidon' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE63C0 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421984
+0x08421984 12 text: ASCII class name 'Troubadour' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE63DC (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421990
+0x08421990 8 text: ASCII class name 'Pirate' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE63F8 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421998
+0x08421998 8 text: ASCII class name 'Dancer' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6414 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219A0
+0x084219A0 16 text: ASCII class name 'Wyvern Rider' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6430 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219B0
+0x084219B0 12 text: ASCII class name 'Berserker' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE644C (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219BC
+0x084219BC 8 text: ASCII class name 'Sage' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6468 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219C4
+0x084219C4 8 text: ASCII class name 'Sniper' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6484 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219CC
+0x084219CC 8 text: ASCII class name 'Hero' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE64A0,0x08CE6858 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219D4
+0x084219D4 12 text: ASCII class name 'Swordmaster' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE64BC,0x08CE67CC,0x08CE683C (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219E0
+0x084219E0 12 text: ASCII class name 'Assassin' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE64D8 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219EC
+0x084219EC 8 text: ASCII class name 'Warrior' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6510,0x08CE68AC (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219F4
+0x084219F4 8 text: ASCII class name 'Bishop' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE652C,0x08CE6890 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x084219FC
+0x084219FC 12 text: ASCII class name 'Wyvern Lord' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6548 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A08
+0x08421A08 12 text: ASCII class name 'Archsage' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6564 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A14
+0x08421A14 12 text: ASCII class name 'Falcoknight' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6580 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A20
+0x08421A20 8 text: ASCII class name 'Corsair' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE659C (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A28
+0x08421A28 8 text: ASCII class name 'Druid' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE65B8 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A30
+0x08421A30 12 text: ASCII class name 'Valkyrie' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE65D4,0x08CE6874 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A3C
+0x08421A3C 16 text: ASCII class name 'Nomadic Trooper' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE65F0,0x08CE6820 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A4C
+0x08421A4C 12 text: ASCII class name 'Magic Seal' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE660C (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A58
+0x08421A58 12 text: ASCII class name 'Dark Druid' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6628 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A64
+0x08421A64 12 text: ASCII class name 'Blade Lord' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6644 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A70
+0x08421A70 12 text: ASCII class name 'Knight Lord' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE66EC (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A7C
+0x08421A7C 12 text: ASCII class name 'Great Lord' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE6794 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A88
+0x08421A88 12 text: ASCII class name 'Transporter' + NUL, padded to 4 | evidence: pointed to by data word(s) 0x08CE68C8 (records of 0x1C bytes at 0x08CE61AC..); next string starts at 0x08421A94
+0x084250BC 128 palette: 4 palettes | evidence: 0x080B4762 base + idx*32 copied by 0x08001084 r2=0x20; idx from byte list 0x085E9A68 (55 bytes, values 0..3, 0xFF ends)
+0x0842513C 128 palette: 4 palettes | evidence: 0x080B4770 same index, 0x08001084 r2=0x20
+0x0842566C 1202 tilemap: header w-1=0x1D, h-1=0x13 then 30x20 u16 entries | evidence: address in pointer table 0x08CEDC90 (with graphics/palette); header format as other tile maps (docs/rommap.md); 2+600*2 ends at 0x08425B1E
+0x08425B20 224 palette: 7 palettes (last one all zero, reaches into the padding run up to 0x08425C00) | evidence: 0x0807BD26 -> 0x080AA92C stores it at +0x40 with +0x34 = 7; blender 0x080AA834 loops +0x34 palettes x 16 colors
+0x085499B2 2 padding: alignment before palettes | evidence: palettes start 0x085499B4
+0x085499B4 224 palette: 7 palettes x 32 bytes (fade source; the 7th palette is all zero and lies in the padding run 0x08549A74) | evidence: 0x0807BD24 passes it to 0x080AA92C (proc 0x08CE4CD8: +0x3C=src, +0x34=7 palettes, +0x30=8 dest slot); 0x080AA834 loops [+0x34] palettes x 16 colours from [+0x3C]
+0x085E9A9F 1 padding: zero byte aligning 0x085E9AA0 | evidence: zero bytes up to an aligned object
+0x085E9AA0 32 table: 32-byte block copied to the stack | evidence: 0x080B5036 ldmia/stmia 3+3+2 words
+0x085E9B2C 32 table: 16 u16 colors (cycle) | evidence: 0x080BA9D0 index ((x&0x3F)>>2)*2, copied 1 color by 0x08001084
+0x08677304 32 table: u32[8] (0x3C,0xA0,0x50,0xC8,0x64,0x46,0xBE,0x78) | evidence: 0x080BB5F8 ldmia/stmia 3+3+2 words = 8 words to stack
+0x0867733C 32 table: 8 u32 constants (0x80,0x40,0xA0,0x20,0xE0,0x60,0xC0,0x00? order) copied as const local array | evidence: 0x080BC49C ldmia/stmia 3+3+2 words (32 bytes) from 0x0867733C to sp
+0x0867735C 16 table: 4 u32 constants (1,2,4,8) copied as const local array | evidence: 0x080BD6A4 copies 3 words + 1 word (16 bytes); also literal 0x080BD848
+0x0867736C 4 padding: zero word before pointer table 0x08677370 | evidence: structure
+0x08677400 180 table: sound engine note -> (octave<<4 / semitone) byte table, 15 octaves x 12 (index clamped to 0xB2, so 179 bytes read; last byte unread before next table) | evidence: 0x080BE476-0x080BE484 clamps key to 0xB2 then ldrb [0x08677400+key]; next table 0x086774B4 (literal 0x080BE4CC)
+0x086774B4 48 table: 12 u32 semitone frequency factors | evidence: 0x080BE486-0x080BE490 index = (byte & 0xF)*4 into 0x086774B4; 12 semitones -> 48 bytes, next table 0x086774E4
+0x086774E4 24 table: 12 u16 sample-rate/period values indexed by (rate field - 1) | evidence: 0x080BEA1C ldrh [0x086774E4 + (r2-1)*2], r2 = 4-bit field from engine init; next table at +24 (0x086774FC) bounds it to 12 entries
+0x086774FC 132 table: CGB tone note -> (octave<<4/semitone) bytes, 11 x 12 (index clamped 0..0x82, 131 read) | evidence: 0x080BEFAC-0x080BEFC2 key-0x24 clamped to 0x82, ldrb [0x086774FC+idx]; next table 0x08677580 (literal 0x080BF00C)
+0x08677580 24 table: 12 u16 CGB frequency values per semitone | evidence: 0x080BEFC4-0x080BEFCE index (byte & 0xF)*2 into 0x08677580; next table 0x08677598
+0x08677598 60 table: 60 bytes CGB noise-channel frequency values | evidence: 0x080BEF84-0x080BEF96 key-0x15 clamped to 0x3B, ldrb [0x08677598+idx]; 60 bytes reach 0x086775D4
+0x086775D4 16 table: CGB duty/pan byte table indexed by channel byte +9 | evidence: 0x080BF48A ldrb [0x086775D4 + [r4+9]]; bounded by next table 0x086775E4 (exact index range not proven)
+0x086775E4 49 table: sound-script wait-length table for commands 0x80-0xB0 | evidence: 0x080BDFE8 handles cmd > 0xB0 elsewhere; 0x080BE00A-0x080BE010 ldrb [0x086775E4 + cmd-0x80] -> 49 entries (also literal 0x080BE3D8)
+0x08677615 3 padding: zero bytes before pointer table 0x08677618 | evidence: structure (next words are code pointers)
+0x0869D668 120 table: 10 music player records of 12 bytes (player RAM address, track RAM address, u16 track count, u16 flag); 10th is zero | evidence: 0x08014D9A index*12 from song entry +4; ends at sound data 0x0869D6E0
+0x08B855A4 12 text: "SRAM_F_V102" + 0 (save library id string) | evidence: ASCII, 0-terminated; no reference
+0x08B855B0 44 pointers: 11 words (Thumb functions 0x080BFA75/0x080BFAB5/0x080BFAF5/0x080BFB41 and IWRAM addresses) | evidence: values only, no reference
+0x08B855DC 16 text: 16 spaces (printf padding blanks, no terminator) | evidence: 0x080C0B08/0x080C1120 load it in the printf code; 16 bytes up to the zeros array
+0x08B855EC 16 text: 16 '0' characters (printf zero padding) | evidence: 0x080C0C68 and 5 more loads
+0x08B855FC 4 text: "Inf" | evidence: 0x080C0696
+0x08B85600 4 text: "NaN" | evidence: 0x080C06BC
+0x08B85604 20 text: "0123456789abcdef" + 0 + pad | evidence: 0x080C0838/0x080C08D4 (hex digits)
+0x08B85618 8 text: "(null)" + 0 + pad | evidence: 0x080C085C used when the string pointer is 0
+0x08B85620 20 text: "0123456789ABCDEF" + 0 + pad | evidence: 0x080C08CA
+0x08B85634 28 text: "bug in vfprintf: bad base" + 0 + pad | evidence: 0x080C0968
+0x08B85650 4 text: "0" | evidence: 0x080C0D44 and others
+0x08B85654 4 text: "." | evidence: 0x080C0EEC/0x080C0F54
+0x08B85658 12 text: "Infinity" + 0 + pad | evidence: 0x080C1574
+0x08B85664 4 text: "NaN" | evidence: 0x080C156C
+0x08B85668 4 text: "0" | evidence: 0x080C15AC
+0x08B8566C 4 text: "C" (locale name) | evidence: pointed at by 0x08CF6380
+0x08B85698 8 table: 8 bytes 0xFF (CHAR_MAX) - char fields that follow the 10 string pointers of the C library locale record at 0x08B85670 | evidence: inferred from the record layout: pointers 0x08B85670..0x08B85697 point to '' and '.', and these 8 bytes sit between them and the strings they point to (no direct code access seen)
+0x08B856A0 4 text: empty string '' (NUL + padding), C library locale name | evidence: 0x080C28B8 passes it to strcmp-like 0x080C3A44; data words 0x08B85674..0x08B85694 point to it
+0x08B856A4 4 text: string '.' + NUL, padded (decimal point) | evidence: data word 0x08B85670 points to it
+0x08B856A8 4 text: string 'C' + NUL, padded (locale name) | evidence: 0x080C28AC compares with 0x080C3A44; 0x080C28D4 returns it
+0x08B856AC 12 table: u32[3] powers of 5 (5,25,125) | evidence: 0x080C343C reads [((k&3)-1)*4], k&3 in 1..3 -> 3 entries; next table at 0x08B856B8
+0x08B856B8 184 table: 23 doubles 1e0..1e22 (high word first) | evidence: 0x080C16D6 cmp index,#0x16 / bhi before reading [index*8] at 0x080C16DA -> 23 entries; also 0x080C185C index&0xF
+0x08B85770 16 unused: two more doubles 1e23, 1e24 continuing the powers-of-ten table | evidence: past the 0..22 bound checked at 0x080C16D6; no other reference found; ends at 0x08B85780 (next literal target)
+0x08B85780 40 table: 5 doubles 1e16,1e32,1e64,1e128,1e256 (high word first) | evidence: 0x080C187C reads [+0x20] (entry 4), 0x080C1894/0x080C18FC step through entries by bits of the exponent (>>4, 5 bits)
+0x08B857A8 40 unused: 5 doubles 1e-16,1e-32,1e-64,1e-128,1e-256 | evidence: values decoded (0x3C9CD2B2.. .. 0x0AC80628..); no literal or data word points here; bounded by string at 0x08B857D0
+0x08B857D0 4 text: string ':tt' + NUL (console file name) | evidence: 0x080C3B10 stores it as name with length 3 (movs r3,#3; str [sp,#8]) in a parameter block
+0x08B857D4 36 text: string '_sbrk: Heap and stack collision\n' + NUL, padded to word | evidence: 0x080C3E78 passes it with length r2=0x20 to write 0x080C3CDC; 32 chars + NUL + 3 pad -> 0x08B857F8
+0x08B857F8 4 pointers: single pointer to the C library reentrancy struct 0x02024C78 | evidence: loaded by ~60 code sites (e.g. 0x08000B10) and dereferenced; next object 0x08B857FC
+0x08B905B0 152 sprite: 19 single-sprite frames x 8 bytes (u16 count=1 + OAM attr0/attr1/attr2) | evidence: ~150 literals in code point at 8-byte steps 0x08B905B0..0x08B90640 (e.g. 0x08007738 passes 0x08B905F8 as r3 object list to sprite queue 0x08006A34; 0x08032042 uses 0x08B90640); every frame has count 1, 19*8 = run size
+0x08B90658 32 table: 4 records of 8 bytes {u32, u16, u16 pad} (0x6000/6, 0x5000/7, 0x4000/8, 0x7000/9) default values | evidence: 0x08006B54 default pointer, loop r3=3..0 copies ldr [r1] + ldrh [r1+4], stride 8 (0x08006B5C-0x08006B6C)
+0x08B90678 26 sprite: OAM object list {u16 count=4, 4 x 3 u16 attrs} | evidence: selected at 0x08006DEC by the switch at 0x08006DC0; size 2+count*6 reaches exactly the next list's address
+0x08B90692 26 sprite: OAM object list {u16 count=4, 4 x 3 u16 attrs} | evidence: selected at 0x08006DF4 by the switch at 0x08006DC0; size 2+count*6 reaches exactly the next list's address
+0x08B906AC 38 sprite: OAM object list {u16 count=6, 6 x 3 u16 attrs} | evidence: selected at 0x08006DFC by the switch at 0x08006DC0; size 2+count*6 reaches exactly the next list's address
+0x08B906D2 38 sprite: OAM object list {u16 count=6, 6 x 3 u16 attrs} | evidence: selected at 0x08006E04 by the switch at 0x08006DC0; size 2+count*6 reaches exactly the next list's address
+0x08B906F8 50 sprite: OAM object list {u16 count=8, 8 x 3 u16 attrs} | evidence: selected at 0x08006E0C by the switch at 0x08006DC0; size 2+count*6 reaches exactly the next list's address
+0x08B9072A 50 sprite: OAM object list {u16 count=8, 8 x 3 u16 attrs} | evidence: selected at 0x08006E14 by the switch at 0x08006DC0; size 2+count*6 reaches exactly the next list's address
+0x08B9075C 50 sprite: OAM object list {u16 count=8, 8 x 3 u16 attrs} | evidence: selected at 0x08006E1C by the switch at 0x08006DC0; size 2+count*6 reaches exactly the next list's address
+0x08B9078E 50 sprite: OAM object list {u16 count=8, 8 x 3 u16 attrs} | evidence: selected at 0x08006E24 by the switch at 0x08006DC0; size 2+count*6 reaches exactly the next list's address
+0x08B90854 14 sprite: OAM frame, count 2 | evidence: 0x0800714C stores it as the proc's frame (+0x38); count*6+2 reaches 0x08B90862
+0x08B90862 14 sprite: OAM frame, count 2 | evidence: 0x0800713E; ends at run end
+0x08B90AEC 16 table: 2-entry choice list x 8 bytes {u16 text id, u16 0, u32 callback or 0} | evidence: 0x08008A52 passes it as r0 to 0x080093CC, which reads text ids at +0 and +8 (0x08012C60) and calls [+(n*8)-8+4] if non-zero
+0x08B90AFC 16 table: 2-entry choice list {u16 text id, u16 0, u32 callback (0x080B0589/0x080B05BD)} | evidence: 0x08008AE8 passes it to 0x080093CC (same reader); next object 0x08B90B0C (task script)
+0x08B90BCC 32 table: 8 s32 values indexed by argument (3,6,9,0x15,0x18,0x1B,-8,0x26) | evidence: 0x08009F1E ldr [0x08B90BCC + r4*4]; bounded by sprite frame 0x08B90BEC (literal 0x0800A0F4), exact index range not proven
+0x08B90C06 74 sprite: sprite frame, count 12 + 12 OAM entries | evidence: 0x0800A08A passes it as r3 to sprite queue 0x080069F4; 2+12*6 = 74 reaches 0x08B90C50
+0x08B90C50 24 script: task script, 3 commands {4,0,0x0800A109} {3,0,0x0800A079} {0} | evidence: structure only (8-byte commands, opcode 0 end at 0x08B90C60), no reference found; callback 0x0800A079 is the function 0x0800A078 that draws the sprite above
+0x08B91AB8 32 table: 4 x 8-byte records (u32, u16 used) | evidence: passed to 0x08006B50 (0x0800ED6A), which copies 4 records of 8 bytes
+0x08B9248C 24 table: 12 (width, height) byte pairs for OAM shape/size | evidence: 0x080122EC index = (attr0&0xC000)>>12 + (attr1&0xC000)>>14 (shapes 0-2 -> 0..11), *2
+0x08B92D28 32 table: 16 signed (dx, dy) byte pairs | evidence: 0x080155FC indexes by ((x>>4)&0xF)*2, ldsb +0/+1
+0x08B92D48 104 sprite: 4 OAM frames of count 4 (26 bytes) at 0x08B92D48/2D62/2D7C/2D96 | evidence: pointer table 0x08B92DB0 (0x080159E8) and literal 0x08015A10; count*6+2 reaches each next start and the run end
+0x08B92EB0 1024 pointers: 256 u32 RAM unit pointers (overlaps the following padding/pointer runs up to 0x08B932B0) | evidence: 0x080174DC loop r5=0..255 (cmp #0xFF ble), stride 4
+0x08B932B0 4 pointers: RAM address word | evidence: 0x080193DC / 0x080193B8 ldr [lit] then used as base
+0x08B932B4 4 pointers: RAM address word | evidence: 0x08019320 etc. ldr [r3,#0]
+0x08B93BCC 68 table: 4-byte animation steps, ended by byte 0xFF (17 entries incl. end) | evidence: 0x08020938/0x08020972 step (n/2)*4, ends when byte0 == 0xFF
+0x08B93C10 68 table: same format, 17 entries incl. end | evidence: 0x08020932; 0xFF at 0x08B93C50
+0x08B93E44 4 pointers: const u32 RAM pointer 0x02020140 (decompression buffer) | evidence: 0x08024D82 ldr r1,=0x08B93E44; ldr r1,[r1] -> destination for 0x08013168; also literals 0x08024E2C/0x08024F44/0x08025024/0x08025110/0x08025204
+0x08B93E48 16 table: 4 u32 (0,8,4,0x10) indexed by argument | evidence: 0x08024D6A ldr [0x08B93E48 + r1*4]; bounded by table 0x08B93E58; also 0x08025650/0x080256C4/0x0802635C
+0x08B93E58 192 table: 96 u16 VRAM tile slot numbers (pairs n, n+0x40 for 3 banks 0x00/0x80/0x100) indexed by slot | evidence: 0x08024EC8/0x08024F24 ldrh [0x08B93E58 + slot*2], <<5 -> tile offset; 96 entries end exactly at the next table 0x08B93F18
+0x08B93F18 128 table: 64 u16, a permutation of 0..63 | evidence: 0x08025226 and 0x080265CE ldrh [0x08B93F18 + idx*2]; the 64 values are exactly 0..63 (shuffle order), ending at the table 0x08B93F98
+0x08B94144 14 sprite: OAM list count 2 | evidence: 0x08025DF6 -> 0x08004388; ends at literal target 0x08B94152
+0x08B94152 8 sprite: OAM list count 1 | evidence: 0x080264D6 -> 0x080069F4
+0x08B9415A 8 sprite: OAM list count 1 | evidence: literal 0x08026524 -> 0x080069F4
+0x08B94162 8 sprite: OAM list count 1 | evidence: literal 0x08026560
+0x08B9416A 8 sprite: OAM list count 1 | evidence: literal 0x080264FC
+0x08B94172 8 sprite: OAM list count 1 | evidence: literal 0x08026528
+0x08B9417A 8 sprite: OAM list count 1 | evidence: literal target 0x08B9417A in code map; count 1
+0x08B94184 16 table: 4 u32 limits | evidence: 0x0802670C index from 0x08026694 *4; ends at next literal target 0x08B94194
+0x08B9426C 52 table: 13 records of 4 bytes {a, b, dx, dy}, the last starts with 0xFF | evidence: 0x0802A176 loop steps 4 bytes until the first byte is negative (0x0802A1C0)
+0x08B942B8 40 table: 2 columns x 5 rows of s16 (x,y) tile positions ((2,9)..(2,17),(16,9)..(16,17)) | evidence: 0x0802ACD6 reads ldsh [((col*5)+row)*4] and [+2], col=byte+0x41, row=byte+0x42; 5 rows per column from the *5; 2 columns end at the script run 0x08B942E0
+0x08B95824 36 table: menu definition record (same 36-byte layout, not referenced) | evidence: 36-byte spacing of the referenced records that follow; content matches their layout
+0x08B95848 36 table: menu definition record | evidence: 0x0801B8C2 -> 0x0804A270; next referenced record 0x08B9586C
+0x08B9586C 36 table: menu definition record | evidence: literal 0x0801BC04; next record 0x08B95890
+0x08B95890 36 table: menu definition record (extends past run end to 0x08B958B4) | evidence: literal 0x0801B980; same 36-byte layout
+0x08B958B4 36 table: menu definition (36 bytes: geometry, items 0x08B94864, handler 0x0801B581) | evidence: passed to 0x0804A270; the menu code reads up to +0x20 (0x0804A444 ldr [def,#0x20])
+0x08B958D8 36 table: menu definition (items 0x08B948AC) | evidence: 0x0801B31E -> 0x0804A270
+0x08B958FC 36 table: menu definition (items 0x08B94A14) | evidence: 0x08027A98 -> 0x0804A270; NOTE only 24 bytes are in this run, the last 12 are the next run (0x08B95914 'pointers')
+0x08B95920 24 table: first 24 bytes of a 36-byte menu definition {u8 x,y,w,h; u32; ptr items 0x08B94AEC; ...; handlers at +0x18..+0x20} | evidence: 0x0802305A passes it to 0x0804A270 (stored at proc+0x30; fields read up to +0x20 in 0x0804A280-0x0804AE00 -> 36 bytes); NOTE: current build/rommap.json already covers this range with the 'table' run 0x08B94600 (5400 bytes)
+0x08B95AD0 36 table: menu definition (items 0x08B95704, handler 0x0804A905), no direct reference | evidence: same 36-byte layout, sits between the definitions 0x08B95AAC and 0x08B95AF4
+0x08B95AF4 36 table: menu definition (items 0x08B9574C) | evidence: 0x0801C370 -> 0x0804A224; NOTE last 12 bytes are in the next run (0x08B95B0C 'pointers')
+0x08B95B18 32 table: menu/window handler record, 8 words {handlers at +0,+4,+0xC,+0x14,+0x18,...} (Thumb function pointers or 0) | evidence: 0x08027DE2 passes it to 0x0804AE88/0x0804AEF0, which stores it at proc+0x2C; fields read at +0x0..+0x1C (max offset 0x1C in 0x0804AE88-0x0804B1B0) -> 32 bytes; records are spaced 32 apart
+0x08B95B38 32 table: menu/window handler record, 8 words {handlers at +0,+4,+0xC,+0x14,+0x18,...} (Thumb function pointers or 0) | evidence: 0x08027D76 passes it to 0x0804AE88/0x0804AEF0, which stores it at proc+0x2C; fields read at +0x0..+0x1C (max offset 0x1C in 0x0804AE88-0x0804B1B0) -> 32 bytes; records are spaced 32 apart
+0x08B95B58 32 table: menu/window handler record, 8 words {handlers at +0,+4,+0xC,+0x14,+0x18,...} (Thumb function pointers or 0) | evidence: 0x08027D0A passes it to 0x0804AE88/0x0804AEF0, which stores it at proc+0x2C; fields read at +0x0..+0x1C (max offset 0x1C in 0x0804AE88-0x0804B1B0) -> 32 bytes; records are spaced 32 apart
+0x08B95B78 32 table: menu/window handler record, 8 words {handlers at +0,+4,+0xC,+0x14,+0x18,...} (Thumb function pointers or 0) | evidence: 0x08027CCE passes it to 0x0804AE88/0x0804AEF0, which stores it at proc+0x2C; fields read at +0x0..+0x1C (max offset 0x1C in 0x0804AE88-0x0804B1B0) -> 32 bytes; records are spaced 32 apart
+0x08B95B98 32 table: menu/window handler record, 8 words {handlers at +0,+4,+0xC,+0x14,+0x18,...} (Thumb function pointers or 0) | evidence: 0x080236D2 passes it to 0x0804AE88/0x0804AEF0, which stores it at proc+0x2C; fields read at +0x0..+0x1C (max offset 0x1C in 0x0804AE88-0x0804B1B0) -> 32 bytes; records are spaced 32 apart
+0x08B95BB8 32 table: menu/window handler record, 8 words {handlers at +0,+4,+0xC,+0x14,+0x18,...} (Thumb function pointers or 0) | evidence: 0x08027A44 passes it to 0x0804AE88/0x0804AEF0, which stores it at proc+0x2C; fields read at +0x0..+0x1C (max offset 0x1C in 0x0804AE88-0x0804B1B0) -> 32 bytes; records are spaced 32 apart (this last record spans the 16 zero bytes mapped as padding at 0x08B95BC0 and 8 bytes into 0x08B95BD0)
+0x08B95BD0 8 table: last 8 bytes of the record at 0x08B95BB8 (see above) | evidence: 32-byte record size
+0x08B95BD8 32 table: menu/window handler record, 8 words (Thumb function pointers or 0) | evidence: loaded at 0x080276AA,0x080276EC,0x080279CA,0x08027E9E and passed to 0x0804AE88/0x0804AEF0 (record stored at proc+0x2C, fields read up to +0x1C -> 32 bytes); records spaced 32 apart
+0x08B95BF8 32 table: menu/window handler record, 8 words (Thumb function pointers or 0) | evidence: loaded at 0x08022FDE and passed to 0x0804AE88/0x0804AEF0 (record stored at proc+0x2C, fields read up to +0x1C -> 32 bytes); records spaced 32 apart
+0x08B95C18 32 table: menu/window handler record, 8 words (Thumb function pointers or 0) | evidence: loaded at 0x08022C22 and passed to 0x0804AE88/0x0804AEF0 (record stored at proc+0x2C, fields read up to +0x1C -> 32 bytes); records spaced 32 apart
+0x08B95C38 32 table: menu/window handler record, 8 words (Thumb function pointers or 0) | evidence: loaded at 0x08022B8A and passed to 0x0804AE88/0x0804AEF0 (record stored at proc+0x2C, fields read up to +0x1C -> 32 bytes); records spaced 32 apart
+0x08B95C58 32 table: menu/window handler record, 8 words (Thumb function pointers or 0) | evidence: loaded at 0x08027AFA and passed to 0x0804AE88/0x0804AEF0 (record stored at proc+0x2C, fields read up to +0x1C -> 32 bytes); records spaced 32 apart
+0x08B95C78 32 table: menu/window handler record, 8 words (Thumb function pointers or 0) | evidence: loaded at 0x08021E72 and passed to 0x0804AE88/0x0804AEF0 (record stored at proc+0x2C, fields read up to +0x1C -> 32 bytes); records spaced 32 apart
+0x08B95C98 32 table: menu/window handler record, 8 words (Thumb function pointers or 0) | evidence: loaded at 0x08021C18,0x0802286C and passed to 0x0804AE88/0x0804AEF0 (record stored at proc+0x2C, fields read up to +0x1C -> 32 bytes); records spaced 32 apart (ends 0x08B95CB8, overlapping the first 12 bytes of the 'pointers' run 0x08B95CAC)
+0x08B95CBC 28 table: remaining 28 bytes of the 32-byte menu/window handler record at 0x08B95CB8 (loaded by 0x08021952; first word 0x08023311 lies in the 'pointers' run) | evidence: 32-byte record size proven for 0x0804AE88 records
+0x08B95CD8 32 table: menu/window handler record, 8 words | evidence: loaded at 0x080218EA, 32-byte record (fields up to +0x1C read via proc+0x2C)
+0x08B95CF8 32 table: menu/window handler record, 8 words | evidence: loaded at 0x0802185E, 32-byte record (fields up to +0x1C read via proc+0x2C)
+0x08B95D18 32 table: menu/window handler record, 8 words | evidence: loaded at 0x080217F2, 32-byte record (fields up to +0x1C read via proc+0x2C) (ends 0x08B95D38, 12 bytes past the run end 0x08B95D2C)
+0x08B961A8 80 script: task script, 10 commands; ends with opcode 0x0C (goto label 0, defined by opcode 0x0B at 0x08B961C8) | evidence: 0x0802E144 (and 0x0802E3AC/0x0804511C/0x08045350) pass it to task start 0x08004494; opcode 0x0C handler 0x08004A70 jumps to a label (0x08004720), so the script loops and the last command is at 0x08B961F0
+0x08B961F8 8 sprite: sprite frame, count 1 (attrs 0x0000,0x0000,0x102A) | evidence: listed in the frame pointer table at 0x08B96208 (0x08B961F8, 0x08B96200, 0x08B96200); 2+6 bytes
+0x08B96200 8 sprite: sprite frame, count 1 (attrs 0x8000,0x0000,0x100A) | evidence: pointer table 0x08B96208 entries 1-2; ends where the pointer table starts
+0x08B96214 110 sprite: OAM object list {u16 count=18, 18 x 3 u16 attrs} | evidence: 0x0802DD40 passes it as r3 to 0x080069F4; 2+18*6 = 110 bytes
+0x08B96282 2 padding: zero halfword aligning the next record at 0x08B96284 | evidence: end of the 110-byte list
+0x08B9629C 38 table: zero-terminated list of character ids (37 ids + 0) | evidence: 0x0802EB54 sets r8=0x08B9629C; 0x0802EB80-0x0802EBA4 walks ldrb ids (0x08018D20 lookup) until byte 0; terminator at 0x08B962C1
+0x08B962C2 43 table: zero-terminated character id list (42 ids + 0) | evidence: literal 0x0802EBB4 (0x0802EB68), same walker; terminator at 0x08B962EC
+0x08B962ED 11 table: zero-terminated character id list (10 ids + 0) | evidence: literal 0x0802EB64 (0x0802EB5C), same walker; terminator at 0x08B962F7
+0x08B962F8 23 table: zero-terminated character id list (22 ids + 0) | evidence: structure only (same id range and 0 end at 0x08B9630E); no reference found
+0x08B9630F 1 padding: zero byte before aligned data 0x08B96310 | evidence: structure
+0x08B96410 50 table: 5x5 u16 sprite tile numbers | evidence: 0x08030272 index col*2 + row*10 (0x080302B6-0x080302C4), passed to 0x080069F4
+0x08B96444 4 pointers: RAM address word | evidence: 0x0802FAB8 etc. ldr [lit]
+0x08B96D34 32 table: 32-byte palette-index pulse sequence (0..5..0) | evidence: 0x08033E04 ldrb [0x08B96D34 + ([+0x2C] & 0x1F)] -> palette slot *32; 32 entries reach 0x08B96D54
+0x08B96D54 4 table: 4 signed bytes (6,8,9,10) indexed by s8 [proc+0x36] | evidence: 0x08033F50 ldsb [0x08B96D54 + [+0x36]]; bounded by next table 0x08B96D58
+0x08B96D58 4 table: 4 signed bytes (9,8,6,0) indexed by s8 [proc+0x36] | evidence: 0x08034034 ldsb [0x08B96D58 + [+0x36]]; ends at run end 0x08B96D5C
+0x08B96DD4 12 table: u16[6] (0x39E,0x3A0,0x3A2,0x39F,0x3A1,0x3A3) | evidence: 0x0803425A reads ldrh [idx*2], idx = (0 or 3) + (0..2) -> 6 entries; script follows at 0x08B96DE0
+0x08B96DE0 80 script: task script, 10 commands of 8 bytes (opcodes 0E,14,02,02,0E,02,0E,02,0E,00) | evidence: 0x0803445A passes it to 0x080044F8 (task start, docs/formats/objects.md); opcode 0 at 0x08B96E28 ends it -> 0x08B96E30 = run end
+0x08B9701C 24 table: 8-byte {u8 kind, u32 value} items, ended by kind 0 (2 items + end) | evidence: 0x08035404 -> 0x0800AD40 stores at +0x2C; 0x0800A7E4 steps 8, stops on byte 0
+0x08B97034 100 table: (s16 dx, s16 dy) list ended by 0x270F,0x270F (24 pairs + end) | evidence: 0x0803649A compares x with 9999 (0x08036508)
+0x08B97098 4 table: byte list ended by 0 | evidence: 0x08036A2C -> 0x08035E44 -> 0x08035E28 (scan bytes until 0)
+0x08B9709C 5 table: byte list ended by 0 | evidence: 0x08036A32 -> 0x08035E44 -> 0x08035E28
+0x08B970A4 16 table: 16-byte record | evidence: 0x08037610 stores address; size = distance to next referenced record 0x08B970B4
+0x08B970B4 16 table: 16-byte record | evidence: 0x080376A0; ends at next literal target 0x08B970C4
+0x08B970C4 3 table: byte list ended by 0 | evidence: 0x0803832A -> 0x08038218 (same scanner shape as 0x08035E44)
+0x08B9727C 20 table: 5 records of 4 bytes (100,50),(80,30),(50,10),(100,80),(0,0) | evidence: 0x08039786 indexes ((x&7)*4), ldrb +0; the u16 list starts at +20
+0x08B97290 78 table: u16 list ended by 0xFFFF (38 values + end) | evidence: 0x08036894 loop reads halfwords until 0xFFFF
+0x08B989FC 100 table: 4-byte (dx, dy, value, 0) entries ended by byte 0x7F (24 + end) | evidence: 0x0803909E loop step 4 until byte0 == 0x7F
+0x08B98A60 100 table: (s16, s16) list ended by 0x270F (24 pairs + end) | evidence: 0x08039350 compares with 0x08039398
+0x08B98AC4 2 table: byte list ended by 0 | evidence: 0x080395BA -> 0x08035E28
+0x08B98AC8 32 table: 4 direction pairs (s32 dx, s32 dy) | evidence: 0x0803AB96 reads [+0],[+4], loop counter r9=3; ends at next literal 0x08B98AE8
+0x08B98AE8 2 table: byte list ended by 0 | evidence: 0x0803BCF2 -> 0x08035FA0
+0x08B98AEA 2 table: byte list ended by 0 | evidence: 0x0803BD44 -> 0x08035E44
+0x08B98AEC 4 pointers: RAM address word | evidence: 0x0803C152 ldr [lit]
+0x08B99084 4 pointers: const u32 RAM pointer 0x02020140 | evidence: 0x08040E32/0x08040E52 ldr r4,=0x08B99084; ldr r1,[r4] (pointer variable)
+0x08B99088 760 script: task script, 95 commands, opcode 0 end at 0x08B99378 | evidence: pointed from data table 0x081D5434; 8-byte commands (opcodes 25/11/2/14/3/6/12, 2/3 with Thumb addresses, 6 with script 0x08B98F1C) up to opcode 0
+0x08B99380 392 script: task script, 49 commands, opcode 0 end at 0x08B99500 | evidence: pointed from 0x081D542C; same command layout
+0x08B99508 88 script: task script, 11 commands, opcode 0 end at 0x08B99558 | evidence: pointed from 0x081D5438; ends exactly at run end 0x08B99560
+0x08B99601 31 table: last 31 bytes of a 32-byte 4 x 8-byte record set at 0x08B99600 {0x7000, 1} x4 (first byte is in the padding run before), no reference | evidence: identical layout to 0x08B99620 (0x08006B50 records)
+0x08B99620 32 table: 4 x 8-byte records for 0x08006B50 | evidence: 0x0804285C passes it to 0x08006B50 (copies 4 x 8 bytes)
+0x08B99640 192 script: task script (8-byte commands), ends with opcode 12 (jump to label 1) at 0x08B996F8 | evidence: passed to 0x080044F8 at 0x08042C08; commands decode as task-script opcodes up to 0x08B99700, where event-script words start
+0x08B99700 284 event: event script, no reference, ends with opcode 0 at 0x08B99818 | evidence: walked with the opcode size table 0x08B90E48 (opcodes 0x87,0x0D,0x42,0x3E,0x11,0x02,0x45,0x44,0x0A,0x00)
+0x08B9981C 76 event: event script ending with opcode 0 at 0x08B99864 | evidence: 0x080431B0 passes it to 0x0800AF68 (event runner); walked with 0x08B90E48 sizes
+0x08B99868 8 sprite: OAM frame, count 1 | evidence: 0x080431C4 passes it to 0x080069F4
+0x08B99880 20 table: u16[10] text ids 0x117B..0x1184 | evidence: 0x0804389A/0x080438B2 read ldrh [i*2] and pass it to 0x08012C60 (text lookup); bounded by the next table at 0x08B99894 (literal 0x080439CC)
+0x08B99894 168 table: 42 records of 4 bytes {u16 text id, u16 value} | evidence: 0x08043982 reads [i*4] (ldrh +0 text id -> 0x08012C60, ldrh +2 value); count bounded by the OAM list at 0x08B9993C (next literal target)
+0x08B9993C 44 sprite: OAM object list {u16 count=7, 7 x 3 u16 attrs} | evidence: 0x08043C68/0x08043D5C/0x08043E4A load it (passed to 0x080069F4); 2+7*6 = 44 reaches 0x08B99968
+0x08B99968 20 sprite: OAM object list (count 3) | evidence: 0x08043C50/0x08043D46/0x08043E34; 2+3*6 = 20 reaches 0x08B9997C
+0x08B9997C 8 sprite: OAM object list (count 1) | evidence: 0x08043B8A; 2+6 = 8 reaches 0x08B99984
+0x08B99984 8 sprite: OAM object list (count 1) | evidence: 0x08043B4C passes it to 0x080069F4 (digits); 2+6 = 8, task script follows at 0x08B9998C
+0x08B999BC 26 sprite: OAM object list {u16 count=4, 4 x 3 u16 attrs} | evidence: 0x08043F58 passes it as r3 to 0x080069F4; 2+4*6 = 26
+0x08B999D6 2 padding: zero halfword before the task script at 0x08B999D8 | evidence: end of the 26-byte list, script commands are word-aligned
+0x08B99AF0 32 table: 4 x {s32 dx, s32 dy} offsets per facing ((0,-20),(-16,0),(0,12),(16,0)) | evidence: 0x0804436E reads [0x08B99AF0 + dir*8] and [+dir*8+4]; 4 entries reach 0x08B99B10
+0x08B99B10 38 table: 19 u16 x offsets for frames 4..0x16 | evidence: 0x08044480-0x08044496 accept [+0x3C] in 4..0x16, ldrh [0x08B99B10 + (n-4)*2]; 19 entries end at 0x08B99B36
+0x08B99B36 38 table: 19 u16 y offsets for the same frames | evidence: 0x080444B6 ldrh [0x08B99B36 + (n-4)*2]; ends at run end 0x08B99B5C
+0x08B99BC4 4 table: 4 bytes indexed by a cursor byte | evidence: 0x08045076 ldrb [base + byte]
+0x08B99BC8 80 table: 20 records of 4 bytes (up/down/left/right neighbour indices 0-0x13) | evidence: 0x0804537C etc. index cursor*4 + direction; values reference 0..19
+0x08B99C98 32 table: 32 bytes wave values | evidence: 0x08046A8A index rand & 0x1F
+0x08B9A280 22 table: frame byte sequence terminated by 0xFF (at 0x08B9A295) | evidence: 0x08047852-0x0804785C ldrb [0x08B9A280 + counter(+0x40)] passed to 0x080148FC; 0x08047870-0x0804787A ends the task at 0xFF
+0x08B9A296 2 padding: zero bytes before task script 0x08B9A298 | evidence: structure
+0x08B9A428 14 sprite: OAM list count 2 | evidence: 0x080482CA etc.; ends at literal target 0x08B9A436
+0x08B9A436 8 sprite: OAM list count 1 | evidence: literal 0x080487A8
+0x08B9A43E 20 sprite: OAM list count 3 | evidence: entry 0 of pointer table 0x08B9A4A0
+0x08B9A452 20 sprite: OAM list count 3 | evidence: entry 1 of pointer table 0x08B9A4A0; ends at literal target 0x08B9A466
+0x08B9A466 56 sprite: OAM list count 9 | evidence: literal 0x08048500; 2+9*6
+0x08B9A4A0 8 pointers: 2 sprite list pointers | evidence: literal 0x0804848C; ends at next literal target 0x08B9A4A8
+0x08B9A548 8 sprite: OAM frame, count 1 | evidence: 0x08048B2C -> 0x080069F4
+0x08B9A550 8 sprite: OAM frame, count 1 | evidence: 0x08048AFC -> 0x080069F4
+0x08B9A558 8 sprite: OAM frame, count 1 | evidence: literal 0x08048BE0; ends at run end
+0x08B9A794 36 table: menu definition {u8 x,y,w,h; u32 0; ptr items 0x08B9A608; 3 words 0; handler +0x18; +0x1C; +0x20} | evidence: same layout as the record 0x08B9A7B8 loaded at 0x08045994 (handler 0x08049365/0x0804A905, items pointer into 0x08B9A6xx); menu defs passed to 0x0804A270 are read up to +0x20 via proc+0x30 -> 36 bytes; 4 consecutive records fill the run exactly
+0x08B9A7B8 36 table: menu definition {u8 x,y,w,h; u32 0; ptr items 0x08B9A674; 3 words 0; handler +0x18; +0x1C; +0x20} | evidence: 0x08045994 -> 0x0804A270; menu defs passed to 0x0804A270 are read up to +0x20 via proc+0x30 -> 36 bytes; 4 consecutive records fill the run exactly
+0x08B9A7DC 36 table: menu definition {u8 x,y,w,h; u32 0; ptr items 0x08B9A74C; 3 words 0; handler +0x18; +0x1C; +0x20} | evidence: same layout as the record 0x08B9A7B8 loaded at 0x08045994 (handler 0x08049365/0x0804A905, items pointer into 0x08B9A6xx); menu defs passed to 0x0804A270 are read up to +0x20 via proc+0x30 -> 36 bytes; 4 consecutive records fill the run exactly
+0x08B9A800 36 table: menu definition {u8 x,y,w,h; u32 0; ptr items 0x08B9A770; 3 words 0; handler +0x18; +0x1C; +0x20} | evidence: same layout as the record 0x08B9A7B8 loaded at 0x08045994 (handler 0x08049365/0x0804A905, items pointer into 0x08B9A6xx); menu defs passed to 0x0804A270 are read up to +0x20 via proc+0x30 -> 36 bytes; 4 consecutive records fill the run exactly
+0x08B9A860 8 sprite: OAM frame, count 1 | evidence: 0x08049FE4 -> 0x080069F4
+0x08B9A868 32 table: 32-byte wave (0..4..0) indexed by (frame & 0x1F) | evidence: 0x08049F96 ldrb [base + (r0 & 0x1F)]
+0x08B9A964 52 table: 13 records of 4 bytes {s8 dx, s8 dy, 2 pad} (0,0),(0,-2),(0,-1),(1,-1),(1,0),(2,0),(1,1),(0,1),(0,2),(-1,1),(-1,0),(-2,0),(-1,-1) | evidence: 0x0804B0C2 loop r4=0..12 (cmp r4,#0xC; ble at 0x0804B120) reading ldsb [r4*4] and [r4*4+1]
+0x08B9A998 4 text: empty string (NUL + 3 padding) | evidence: 0x0804D210/0x0804D272/0x0804D2D2/0x0804D332 pass it as the default string to 0x080056A8/0x08005718; run ends 0x08B9A99C
+0x08B9AA14 48 sprite: frame of 12-byte entries ended by (1,0,0) | evidence: 0x0804C994; frames drawn by 0x08006850 (0x0804CBB8 -> 0x0800667C); each frame below ends where the next referenced one starts
+0x08B9AA44 24 sprite: frame (1 entry + end) | evidence: 0x0804C870/0x0804C8E8
+0x08B9AA5C 48 sprite: frame (3 entries + end) | evidence: 0x0804CB94 -> 0x0800667C
+0x08B9AA8C 60 sprite: frame (4 entries + end) | evidence: literal 0x0804CD40
+0x08B9AAC8 60 sprite: frame (4 entries + end) | evidence: literal 0x0804CD4C
+0x08B9AB04 24 sprite: frame (1 entry + end) | evidence: literal 0x0804CD58
+0x08B9AB1C 144 sprite: 6 frames (1 entry + end, 24 bytes each) at 0x08B9AB1C/AB34/AB4C/AB64/AB7C/AB94 | evidence: 0x0804C504 picks one of the 6 literals 0x0804C518-0x0804C54C and stores it at +0x3C; last ends at run end
+0x08B9ADAC 88 table: 11 records {pointer into 0x081D7F00-0x081D81BE, u32 0} | evidence: 0x0804E74A reads [idx*8] and [idx*8+4]
+0x08B9B0B4 32 pointers: 8 pointers to LZ77 graphics (0x081E6CD4/0x081E67D0, odd entries 0), alternative to the table at 0x08B9B0D4 | evidence: 0x08051334 selects it, 0x0805133E reads [r4*4] with r4 in {0,1,3,4,5,7} (0x080512EC-0x08051316) -> 8 entries, passed to LZ77 0x080BFA24
+0x08BA27E8 56 table: 7 x {s32 x, s32 y} screen positions | evidence: 0x0805A318-0x0805A32C reads [0x08BA27E8 + i*8] and [+i*8+4], i = [+0x2E] up to limit [+0x48]; 7 entries fill the run, task script (opcode 0x19) follows at 0x08BA2820
+0x08BA2DC0 24 table: 6 (s16 x, s16 y) pairs | evidence: 0x0805C19A index [+0x2E]*4, reset when it reaches 6 (0x0805C1C4)
+0x08BA3050 32 table: 8 s32 values indexed by (arg & 7) | evidence: 0x0805C912-0x0805C91C ldr [0x08BA3050 + (r4&7)*4] -> task+0x44; 8 entries fill the run
+0x08BA37E4 192 table: 96 s16 values | evidence: 0x0805F72E base-0x20 + 2*i read only for i in 0x10..0x6F
+0x08BA3A4C 256 table: 128 s16 values (ramp -256..+256) | evidence: 0x080601B0 loop r3 0..0x9F, reads ldsh [r6] only while r3 <= 0x7F, r6 += 2
+0x08BA3F5C 208 table: 13 records of 16 bytes (4 u32) | evidence: 0x08061D8A indexes [+0x2E]*16 and reads 4 words; 13 records end at run end
+0x08BA453C 240 table: 120 s16 values | evidence: 0x08063574 read while i <= 0x77, stride 2
+0x08BDACBC 512 table: 256 s16 sine values (amplitude 15) | evidence: 0x0805593E and 0x08065D3C index by a byte (0..255) * 2, ldsh
+0x08BDAEBC 128 table: 64 more s16 values continuing the same wave (cosine overlap) | evidence: data continues the sine table; not indexed directly by the two readers
+0x08BDAF3C 20 table: 10 u16 palette remaps for palettes 6-15 (0xB000..0xF000) | evidence: 0x08066A7C indexes ((tile>>12)-6)*2
+0x08BDAF80 488 table: 60 records {u32 key (character/class id), u32 value} + terminator record {-1, -1} | evidence: 0x08068118 searches stride 8 until key == -1 (cmp r0,r4 with r4=-1) and returns [rec+4] (the terminator's value is the default); terminator at 0x08BDB160 -> ends 0x08BDB168 = run end
+0x08BDB6EC 64 table: 32 s16 values | evidence: 0x08069BC6 base-0x50, read for r4 0x28..0x47 (32 entries)
+0x08BE3C98 65 table: terrain array (one byte per terrain, 65 terrains) | evidence: 0x080187E2 returns it where other paths return class +0x3C arrays; the arrays before (0x08BE3C57) are 65 bytes apart; NOTE extends 40 bytes into the next runs (padding 0x08BE3CB1, unknown 0x08BE3CCC), ends at 0x08BE3CD9 where the next array starts
+0x08BE4846 1560 table: 24 terrain arrays of 65 bytes | evidence: 0x080529AC.. switch returns base+n*0x41 (literals 0x08BE4846..0x08BE4E1D), then 0x08052A1E reads ldrsb [array+terrain]; NOTE last array ends at 0x08BE4E5E, 2 bytes into the next run
+0x08BE4846 1950 table: 30 rows x 65 signed bytes (value-1 returned) - covers the 0x08BE4FA0 run and the runs labelled pointers/unknown from 0x08BE4846 | evidence: 0x08052954 and 0x08052A2C jump tables return row addresses 0x08BE4846 + 65*k (30 literals, last 0x08BE4FA3 at 0x08052AF4); byte = row[r2]; last row ends at pointers run 0x08BE4FE4
+0x08BE4C15 975 table: 15 rows x 65 signed bytes (2-D byte table; row = case 0..14, column = first argument) - covers the unknown run 0x08BE4F60 and also the 'pointers'/unknown runs 0x08BE4E5C-0x08BE4FE3, which are rows of this table, not pointers | evidence: 0x08052A2C switch on r1 (cmp 0xE, jump table 0x08052A4C) selects row bases 0x08BE4C15, 0x08BE4C56, 0x08BE4C97 ... 0x08BE4FA3 (stride 0x41), then 0x08052AFA ldrb [row + r2] sign-extended; 15 rows end at 0x08BE4FE4 where a real pointer table starts
+0x08BE4E9C 3 table: last 3 bytes of the 65-byte s8 terrain table starting 0x08BE4E5E (the map calls 0x08BE4E5C..0x08BE4E9B 'pointers', which looks wrong: it is the same kind of byte table) | evidence: the s8 tables selected in 0x08052858 start every 0x41 bytes (0x08BE4B11, 0x08BE4B52, ..., 0x08BE4E5E, 0x08BE4E9F, 0x08BE4EE0, ...)
+0x08BE4E9F 65 table: s8[65] per-terrain values (movement-cost style; 0x08,0x0B,0x01,...) | evidence: 0x08052AD0 selects it, 0x08052AFA reads ldrb [base + terrain] sign-extended; sibling tables are spaced exactly 0x41 apart (next 0x08BE4EE0)
+0x08BE50E8 130 table: 65 u16 text ids (0x05E1..0x0621), one per column of the 65-wide byte tables | evidence: 0x08019B0A ldrh [0x08BE50E8 + n*2] -> text lookup 0x08012C60; 65 consecutive ids end at 0x08BE5169
+0x08BE516A 2 padding: zero halfword before palette 0x08BE516C | evidence: structure
+0x08C9D06C 64 table: 64-byte cell order (values 0..63, value&7 = column, value>>3 = row of an 8x8 grid; identity order here) | evidence: 0x0806D89A/0x0806D8B0 ldrb [0x08C9D06C + n], split into &7 and >>3; 64 entries fill the run up to the task script at 0x08C9D0AC
+0x08C9D774 28 table: (u16, u16) pairs ended by 0 (6 + end) | evidence: 0x0806FB22 -> 0x0806F6B4; 0x0806F728 stops on ldrh == 0
+0x08C9D790 8 table: 2 u32 values indexed by [r7+0xC] | evidence: 0x0806F734 index*4; ends at next literal target 0x08C9D798
+0x08C9D7E8 56 table: (u16, u16) pairs ended by 0 (13 + end) | evidence: 0x0806FF84 same reader as above; ends at literal target 0x08C9D820
+0x08C9D8C0 80 table: 10 records of 8 bytes {u8 x6 (width, prev, next, ...), u16 value} - menu entry list | evidence: 0x08070AF0 etc. index [i*8] (lsls #3) and read bytes +0..+5 and halfword +6; the prev/next link bytes (+1/+2) only name indices 0..9, so 10 records; ends at pointer table 0x08C9D910
+0x08C9DAAC 21 table: u8 frame list 0x00..0x13 terminated by 0xFF | evidence: 0x0807200C reads ldrb [base + (counter+0x40)>>1] as frame; 0x0807205A re-reads the next entry and compares it with 0xFF to stop; terminator at 0x08C9DAC0
+0x08C9DAC1 3 padding: zero bytes aligning the task script at 0x08C9DAC4 | evidence: alignment after the 0xFF terminator
+0x08C9DB4C 22 table: frame byte sequence terminated by 0xFF (at 0x08C9DB61) | evidence: 0x080727AC ldrb [0x08C9DB4C + counter/2] -> 0x080148FC; 0x080727FA-0x08072816 ends the task at 0xFF
+0x08C9DB62 2 padding: zero bytes before task script 0x08C9DB64 | evidence: structure
+0x08C9DDB4 120 table: 9 records x 12 bytes {u8 x, u8 y, u16 0, u32 ptr, u32 ptr} + 12-byte terminator record (first byte 0xFF at 0x08C9DE20) | evidence: 0x0807408E-0x080740A0 index*12 (n*3<<2), ldrb [+0] == 0xFF ends the loop; also literals 0x0807412C/0x080741EC/0x08074E98
+0x08CA0318 304 table: 37 records {u32 number, u32 text id 0x0EC9-0x0EED} + zero end record, no code reference | evidence: data layout only (same 8-byte record shape as 0x08CA0448)
+0x08CA0448 112 table: 13 records of 8 bytes {byte a, byte b, -, u32 value} + zero end record | evidence: 0x08079958/0x0807F00E step 8 bytes until byte +0 is 0; NOTE the end record extends 11 bytes into the following padding run
+0x08CA7518 26 sprite: OAM list count 4 | evidence: 0x0807A5A8 -> 0x08004388
+0x08CBF3AC 304 table: 37 {u32 key, u32 text id} + 8-byte zero end | evidence: 0x0807DC32 steps 8 until key == 0
+0x08CC1C74 288 table: 35 {RAM text-handle pointer, u32 width} + 8-byte zero end | evidence: 0x0807FA3A -> 0x080054C4 steps 8 until pointer == 0
+0x08CC1D94 15 table: signed byte offsets, 0x7F = step mark, 0x80 = end | evidence: 0x08080600 (0x7F test) and 0x080806B4 (-128 ends the task)
+0x08CC1E10 8 table: 4 u16 tile offsets (0x14,0x08,0x54,0x00) indexed by argument, added to 0x3E40 for the sprite attr2 | evidence: 0x08080A82-0x08080A90 ldrh [0x08CC1E10 + r5*2] + 0xF9<<6 passed with sprite frame 0x08CC1DFC to 0x080069F4; bounded by the task script at 0x08CC1E18
+0x08CC2618 20 table: tail of the 28-byte linked record at 0x08CC2610 | evidence: prev/next pointers in the records below point at 0x08CC2610 and 28-byte steps
+0x08CC262C 168 table: 6 doubly linked 28-byte records {prev, next, 0, 0, u32, 0, 0} at 0x262C/2648/2664/2680/269C/26B8 | evidence: each record's prev/next point at its neighbours; last has next = 0
+0x08CC26D4 8 table: 2 u32 text ids (0x10F3, 0x10F6) | evidence: 0x08068E40/0x080B2E1C read [0] and pass it to 0x08012C60; size bounded by the run (list continues in the next run)
+0x08CC2784 528 table: 66 glyph records of 8 bytes | evidence: 0x080820E8 maps A-Z,a-z,0-9,'-',''',':','.' to 0..65; records read at index*8 (0x08082190, 0x08082388)
+0x08CC2B94 32 table: 4 records of 8 signed bytes | evidence: 0x08084860 indexes by proc byte +0x50 *8, ldrsb +2/+3
+0x08CC2BB4 6 table: 6 bytes indexed 0-5 | evidence: 0x08085348 [base + r8], r8 from 0x08085250 (0..5)
+0x08CC2BBA 6 table: 6 signed bytes indexed 0-5 | evidence: 0x0808533C
+0x08CC2BC0 12 table: two more 6-byte arrays, no reference | evidence: sit between referenced 6-byte arrays
+0x08CC2BCC 6 table: 6 signed bytes indexed 0-5 | evidence: 0x080852D8
+0x08CC2BD2 6 table: 6 signed bytes indexed 0-5 | evidence: 0x080852E4; ends at run end
+0x08CC2E86 2 padding: zero halfword before aligned list | evidence: list starts 0x08CC2E88
+0x08CC2E88 24 table: text-slot init list, 2 x {u32 text slot ptr 0x020040BC/0x020040C4, u8 width 0x0E, 3 pad} + zero entry | evidence: 0x08086EF4 passes it to 0x080054C4, which loops 8-byte entries (ptr at +0, width byte +4 -> 0x08005474) until ptr == 0 (0x08CC2E98); the zero entry fills to the script at 0x08CC2EA0
+0x08CC2FD8 38 sprite: OAM list count 6 | evidence: 0x080872CA -> 0x080069F4
+0x08CC3020 20 sprite: OAM list count 3 | evidence: 0x0808818A -> 0x08006A34; ends at literal target 0x08CC3034
+0x08CC3034 20 sprite: OAM list count 3 | evidence: literal 0x08088230
+0x08CC3048 20 sprite: OAM list count 3 | evidence: literal 0x0808822C
+0x08CC305C 14 sprite: OAM list count 2 | evidence: literal 0x08088234
+0x08CC342C 6 table: byte increments (5,4,4,3,3,2) added per frame to [task+0x38] (capped at 0x14) | evidence: 0x0808A782 ldrb [0x08CC342C + [+0x3C]]; bounded by the second sequence 0x08CC3432 (exact frame count not proven)
+0x08CC3432 10 table: byte increments (5,4,3,2,2,2,1,1,1,0) for [task+0x38] | evidence: 0x0808A93E ldrb [0x08CC3432 + [+0x3C]]; bounded by the sprite frame at 0x08CC343C (structure)
+0x08CC343C 20 sprite: sprite frame, count 3 | evidence: structure only (2+3*6 bytes, next frame header at 0x08CC3450); no reference found
+0x08CC3450 20 sprite: sprite frame, count 3 | evidence: structure only (2+3*6, next frame 0x08CC3464 which is referenced)
+0x08CC3464 8 sprite: sprite frame, count 1 | evidence: pointer table 0x08CC347C entry 0
+0x08CC346C 8 sprite: sprite frame, count 1 | evidence: pointer table 0x08CC3480
+0x08CC3474 8 sprite: sprite frame, count 1 | evidence: pointer table 0x08CC3484; ends where the pointer table starts (0x08CC347C)
+0x08CC3488 8 sprite: OAM object list (count 1) | evidence: 0x080892B6/0x080892E8 pass it as r3 to 0x08006A34; 2+6 = 8 reaches 0x08CC3490
+0x08CC3490 8 sprite: OAM object list (count 1) | evidence: 0x08089316 -> 0x08006A34; 2+6 = 8 reaches 0x08CC3498
+0x08CC3498 44 sprite: OAM object list (count 7) | evidence: 0x0808938E -> 0x08006A34; 2+7*6 = 44 reaches 0x08CC34C4 (run end)
+0x08CC3578 1440 table: 10 x 9 records of 16 bytes (u8 key, u32 text id, ...) - covers this run and the runs up to 0x08CC3B18 | evidence: 0x08088CF6 row r3*144 (r3 0..9, cmp #9), entry r2*16 (r2 0..8, cmp #8)
+0x08CC3F74 66 sprite: 6 sprite frames back to back (counts 1,2,2,2,1,1 at 0x08CC3F74/7C/8A/98/A6/AE; 8+14+14+14+8+8 bytes) | evidence: structure only - each count*6+2 lands exactly on the next header and the last ends at the referenced frame 0x08CC3FB6 (literal 0x0808F8A8); no direct pointer to these six found
+0x08CC41C4 24 sprite: 3 OAM frames, count 1 (8 bytes each) at 0x08CC41C4/41CC/41D4 | evidence: 0x0809023C/0x080903AC/0x080903C6 pass each to 0x08006A34
+0x08CC440C 36 table: 9 x {u8 min, u8 max, u16 0} ranges; returns the first index whose range holds the value | evidence: 0x08090F6E-0x08090F92 loop r5=0..8, stride 4, compares with bytes +0/+1; 9*4 = 36 reaches 0x08CC4430
+0x08CC4430 24 table: 6 u32 text ids (0x385,0x389,0x38A,0x38B,0x387,0x388) indexed by a byte | evidence: 0x08092258 ldr [0x08CC4430 + idx*4] passed as text to 0x0808190C; also 0x08092574; bounded by the task script at 0x08CC4448
+0x08CC4818 60 sprite: 3 OAM frames, count 3 (20 bytes) at 0x08CC4818/482C/4840 | evidence: 0x08093180, 0x0808F968, 0x0808F9A8 -> 0x08006A34
+0x08CC4B7C 12 table: 3 u32 text ids | evidence: 0x08095C36 index*4 -> 0x08012C9C; ends at next literal target 0x08CC4B88
+0x08CC4B88 4 pointers: RAM address word | evidence: 0x08095C3E ldr [lit]
+0x08CC4B8C 8 table: 2 u32 text ids | evidence: 0x080967BE index*4; ends at script 0x08CC4B94
+0x08CC4FC4 26 sprite: OAM frame, count 4 | evidence: 0x0809C616 -> 0x08006A34
+0x08CC4FDE 2 padding: aligns 0x08CC4FE0 | evidence: zero bytes up to an aligned object
+0x08CC50A0 16 table: 4 u32 text ids | evidence: 0x0808E9E8 loop r4=0..3 (cmp #3 at 0x0808EA0C)
+0x08CC50C0 24 table: 6 u32 text ids | evidence: 0x08099156 index byte *4; size = run of text ids before the 8-byte records at 0x08CC50D8 (index range not bounded in code)
+0x08CC51AC 24 table: u32[6] (0x1D,0x1C,0x1B,0x1A,0x19,0x18) | evidence: 0x08099D10 reads [byte*4] and passes it to 0x0800615C; bounded by the next literal target 0x08CC51C4
+0x08CC51C4 12 table: u32[3] text ids (0x12C1,0x12C2,0x12C3) | evidence: 0x08099BD8/0x08099E10 read [byte(+0x3C)*4] and pass it to text lookup 0x08012C60; a task script (opcode 0x0E) starts at 0x08CC51D0
+0x08CC52D8 708 table: 44 records of 16 bytes {u32 id, u32 text id x3 (chosen by a 0..5 rank)} + u32 0 terminator at 0x08CC5598 | evidence: 0x0809A83E loop stride 0x10 (adds r2,#0x10) until [r2]==0, returns [+4]/[+8]/[+0xC]; 0x0809A87E.. index (n/3)*16 +4/+8/+0xC; last record 0x08CC5588 {0x37,0x1210..0x1212}; note it overruns the map's run end 0x08CC5596 by 2+4 bytes into the 'padding' run
+0x08CC5798 4 pointers: EWRAM buffer address 0x0200E68C | evidence: 0x0809B074 ldr [literal], then ldr [r2] -> buffer, index *24
+0x08CC579C 72 sprite: 3 OAM frames (count 4,3,4) at 0x08CC579C/57B6/57CA | evidence: pointer table 0x08CC57E4 points at each; count*6+2 ends at run end
+0x08CC5ACC 33 text: 32-character ASCII alphabet "XK3ZU42AVYL9NFMH5CS8J6WTEQBDPGR7" + NUL (code-to-character table for a password/code display) | evidence: 0x0809E37C passes it to 0x0809E094, which indexes it with byte values ([0x02014438+i] + table) for drawing; NUL at 0x08CC5AEC
+0x08CC5AED 3 padding: zero bytes before task script 0x08CC5AF0 | evidence: structure
+0x08CE3C0C 24 table: BG layer setup, 4 x {u16 tile base, u16 map base, u16 ...} (same shape as the 24-byte default copied by 0x08002A6C) | evidence: 0x080A3632/0x080A4E5A pass it to 0x08002A6C, which copies a 0x18-byte default with 0x080BFF98 when the argument is null and loops 4 layers; task script starts 0x08CE3C24
+0x08CE4158 126 sprite: 6 OAM frames (count 4,3,6,1,1,4) at 0x08CE4158/4172/4186/41AC/41B4/41BC | evidence: 0x080A553C, 0x080A5BEC, 0x080A5E04, 0x080A5AE2, 0x080A5288 -> 0x08006A34; count*6+2 chains to each next start and the run end
+0x08CE435C 28 table: u32[7] text ids by lowest set bit (0,0x1296,0x1294,0x1295,0x1296,0x1296,0x1297) | evidence: 0x080A5FA0 indexes [bit*4] with bit = 0x080A33E0(byte) (lowest set bit 0..7); 7 entries before the task script at 0x08CE4378 (opcode 0x19), so bit 7 is not used
+0x08CE45C0 24 table: 3 records of 8 bytes {s16 x, s16 y, u32} | evidence: 0x080A6680 indexes [+0x2C]*8, ldsh +0/+2
+0x08CE45D8 12 table: 3 u32 text ids (0x3DF, 0x3E1, 0x3E2) | evidence: 0x080A6690 indexes [+0x2C]*4
+0x08CE4724 48 table: u32[12] text ids 0x795..0x7A0 | evidence: accessor 0x080A6DB0 returns [i*4]; bounded by the next accessor's table 0x08CE4754
+0x08CE4754 8 table: u32[2] text ids 0x7A5,0x7A6 | evidence: accessor 0x080A6DC0 returns [i*4]; bounded by the next accessor's table 0x08CE475C
+0x08CE475C 32 table: u32[8] text ids (0, 0x1123..0x1129) | evidence: accessor 0x080A6DD0 returns [i*4]; bounded by the task script at 0x08CE477C
+0x08CE48BE 2 padding: zero halfword after sprite frames | evidence: table starts aligned at 0x08CE48C0
+0x08CE48C0 48 table: 4 records x 12 bytes = 3 u32 text ids each (0x4DE/0x12B3/0x12B8, ...) | evidence: 0x080A7692-0x080A769C index*12 (n*3<<2) ldr -> text lookup 0x08012C60; 0x080A760C reads +0x24 (record 3); 4 records end at the task script 0x08CE48F0
+0x08CE4910 32 table: 4 x 8-byte records for 0x08006B50 | evidence: 0x080A7CB2 -> 0x08006B50
+0x08CE55F4 118 sprite: 8 OAM frames (count 1,1,1,5,5,1,2,1) at 0x55F4/55FC/5604/560C/562C/564C/5654/5662 | evidence: literals 0x080AC76C-0x080AC788, 0x080AC610/0x080AC618 -> 0x08006A34; chain ends at run end
+0x08CE5734 24 table: BG setup block, 4 x 3 u16 | evidence: 0x080AC90A passes it to 0x08002A6C, which copies a 0x18-byte default and reads 3 halfwords per BG for 4 BGs
+0x08CE5774 24 pointers: 6 RAM address words | evidence: each loaded with ldr [lit] at 0x080ACBDA.. (literals 0x080ACC34-0x080ACCDC)
+0x08CE583C 4 pointers: constant pointer to the RAM struct 0x02020140 | evidence: 0x080ADB0E/0x080ADB38 ldr the literal then ldr [r0] and read fields +0x32/+0x2A of the RAM struct
+0x08CE5840 13 table: u8[13] order list (0,5,4,1,2,0xA,0xE,0xF,0xB,3,6,7,8) | evidence: record {13, 0x08CE5840} at 0x08CE5868; 0x080ADC3E.. reads [list + i] (count field = 13); next list at 0x08CE584D
+0x08CE584D 13 table: u8[13] order list (0,5,4,1,2,0xA,0xE,0xB,3,0xC,6,7,8) | evidence: record {13, 0x08CE584D} at 0x08CE5880; next list at 0x08CE585A (mapped as 'tilemap' 14 bytes, but it is the third 13-byte list + 1 pad byte, pointed to by records 0x08CE5870/78/88/90)
+0x08CE5868 48 table: 6 records {u32 count=13, ptr u8 list} | evidence: 0x080ADB4E/0x080ADC3E index [(s16 mode)*8 + 4] (asrs #13 of <<16) where mode = 0x080ADB0C(); 6 records reach the OAM list at 0x08CE5898
+0x08CE58BE 24 table: BG layer setup (4 x 3 u16) for 0x08002A6C | evidence: 0x080ADB7E passes it to 0x08002A6C (24-byte setup record, see 0x08CE3C0C); ends 0x08CE58D6
+0x08CE58D6 2 padding: zero halfword aligning the record table | evidence: 0x08CE58D8 is word-aligned
+0x08CE58D8 704 table: 16 records of 0x2C bytes {u32 text id, u16 x2, ..., Thumb handler at +0x28} | evidence: 0x080ADC4E muls byte*0x2C (+0x24 field) with byte taken from the 13-byte order lists, whose largest value is 0x0F -> 16 records; 16*44 ends at the task script 0x08CE5B98
+0x08CE5E9C 26 table: glyph widths for 26 letters | evidence: 0x080AEF60 index c-'a' (<= 0x19)
+0x08CE5EB6 8 sprite: OAM list count 1 | evidence: 0x080AF0CC -> 0x08006A34
+0x08CE6F20 16 table: default u16 list (1,0x14,0x1F,0x2C,0x37,0x4A, then zeros) | evidence: 0x080B04C4 uses it when the argument is null; loop 0x080B04CC reads ldrh and advances by 2 for 21 entries (cmp #0x14), so the read runs on into the tables at 0x08CE6F30 (the zeros end the meaningful list); next literal target 0x08CE6F30 bounds it at 16 bytes
+0x08CE6F30 12 table: u32[3] (0,1,2) | evidence: 0x080B0356 reads [byte(+0x61)*4] and adds it to a text id; bounded by the table at 0x08CE6F3C indexed by the same byte
+0x08CE6F3C 12 table: u32[3] (0xE1,0xE3,0xE4) | evidence: 0x080B0328 reads [byte(+0x61)*4], same index as 0x08CE6F30 (3 entries); task script follows at 0x08CE6F48
+0x08CE7248 56 sprite: OAM object list {u16 count=9, 9 x 3 u16 attrs} | evidence: 0x080B1E0C passes it as r2 to 0x08004388 (x, y, list, attr); 2+9*6 = 56 reaches the task script at 0x08CE7280
+0x08CE7598 8 sprite: OAM frame, count 1 | evidence: 0x080B3DD6 -> 0x080B3E20
+0x08CE75A0 110 sprite: OAM frame, count 18 | evidence: 0x080B3CEC -> 0x08006A34; 18*6+2 reaches 0x08CE760E
+0x08CE760E 32 sprite: OAM frame, count 5 | evidence: 0x080B3CFE -> 0x08006A34
+0x08CE762E 2 padding: aligns 0x08CE7630 | evidence: zero bytes up to an aligned object
+0x08CED678 25 table: 5 byte rows of 5 | evidence: 0x080B65F4 reads base+a, +5+b, +10+c, +15+d, +20+e
+0x08CED692 12 table: 6 u16 thresholds (5 read) | evidence: 0x080B661E loop r0 0..4; ends at next literal target 0x08CED69E
+0x08CED69E 15 table: 3 byte rows of 5 | evidence: 0x080B663E reads base+a, +5+b, +10+c
+0x08CED6AE 12 table: 6 u16 thresholds (5 read) | evidence: 0x080B6656 loop r0 0..4; same 12-byte layout as 0x08CED692
+0x08CEDD3C 4 padding: zero word before data | evidence: structure (referenced data starts 0x08CEDD40)
+0x08CEDD40 8 table: {u32 text id 0xFED, u32 0} passed as task argument | evidence: 0x080B7BCC passes it (r1=8) to 0x080B76D8, stored at task+0x34; bounded by the record table 0x08CEDD48 (layout of the 8 bytes not proven)
+0x08CEDD48 180 table: 14 records x 12 bytes {u32 key (0x17,0x18,...,0xCD,0x03), u32 text id, u32 text id} + 12-byte zero terminator record | evidence: 0x080B6C90/0x080B6D36-0x080B6D3A walks 12-byte records until word[+0]==0 (key 0xCD handled specially at 0x080B6CB6); terminator at 0x08CEDDF0
+0x08CEDDFC 4 pointers: const u32 RAM pointer 0x0200088C | evidence: 0x080B6FCE ldr r0,=0x08CEDDFC; ldr r0,[r0] (also 0x080B7068)
+0x08CEDE00 4 pointers: const u32 RAM pointer 0x0200188C | evidence: 0x080B6C92 ldr r0,=0x08CEDE00; ldr r4,[r0] -> CpuSet fill destination (0x080B6CA2); ends at the task script 0x08CEDE04
+0x08CEE15C 4 pointers: constant pointer to RAM 0x0200088C | evidence: 0x080B7F58/0x080B80B8 ldr the literal then ldr [r0] and use the RAM address
+0x08CEE160 616 script: condition/message list, 76 records of 8 bytes {u8 kind 1..5, u8 flag bit, u8 flag bit/arg, u8, u32 text id} + 8-byte zero terminator | evidence: interpreter 0x080B83A6 reads [+0] (0 ends), [+1]/[+2] as flag bit numbers (>>5 word, &0x1F bit), advances +8 (0x080B84C2); reached through the pointer pair 0x08CEE630; first zero kind at 0x08CEE3C0
+0x08CEE3C8 616 script: second condition/message list of the same format (76 records + zero terminator) | evidence: pointer 0x08CEE634 selected at 0x080B827E when byte 0x0202BBF8+0x1B == 3; zero kind at 0x08CEE628
+0x08CEE630 8 pointers: 2 list pointers (0x08CEE160, 0x08CEE3C8) | evidence: 0x080B827E reads [+4] (mode 3), 0x080B8294 reads [+0]
+0x08CEE638 360 table: 44 records of 8 bytes {u8 key, 3 pad, u32 text id} + 8-byte zero terminator | evidence: 0x080B7EB2 search loop stride 8 until key==0 (0x080B7EC6-0x080B7ECC), returns [+4]; zero key at 0x08CEE798
+0x08CEE7A0 184 table: 45 records of 4 bytes {u8 key, u8 value, 2 pad} + 4-byte zero terminator | evidence: 0x080B7ED6 search loop stride 4 until key==0 (0x080B7EEA-0x080B7EF0), returns byte [+1]; zero key at 0x08CEE854
+0x08CEE858 16 pointers: 4 RAM buffer pointers 0x0200088C,0x0200108C,0x0200188C,0x0200208C (step 0x800) | evidence: 0x080B8176/0x080B8668/0x080B88F8 read [+0],[+4],[+8]; the fourth entry continues the 0x800 series up to the separate pointer 0x08CEE868
+0x08CEE868 4 pointers: constant pointer to RAM 0x0200288C | evidence: 0x080B81EA/0x080B8212/0x080B86EE.. ldr [r7] and use it as a text buffer; task script follows at 0x08CEE86C
+0x08CEEA70 130 sprite: 8 OAM frames (count 5,2,2,2,2,2,2,2) at 0xEA70/EA90/EA9E/EAAC/EABA/EAC8/EAD6/EAE4 | evidence: literals 0x080B98EC-0x080B990C, 0x080B9B08-0x080B9B20 -> 0x08006A34; chain ends at run end
+0x08CEF074 16 pointers: 4 RAM address words | evidence: each loaded with ldr [lit] (e.g. 0x080BB928) and used as decompress destination
+0x08CEF084 64 table: 16 u32 values | evidence: 0x080BB574 index ((x>>4)&0xF)*4
+0x08CEF0C4 32 table: 8 u32 values | evidence: 0x080BB586 index (x&7)*4; ends at next literal target 0x08CEF0E4
+0x08CEF314 128 table: 64 u16 dissolve order, a permutation of 0..63 (value>>3 = word, value&7 = pixel nibble of an 8x8 tile) | evidence: 0x080BCB9C-0x080BCBA8 index (n & 0x3F)*2 ldrh [0x08CEF314+...], >>3 and &7 select the 4-bit pixel; 64 entries end at the task script 0x08CEF394
+0x08CEF490 44 sprite: OAM frame, count 7 | evidence: 0x080BB7A8 -> 0x08006A34
+0x08CEF4BC 216 table: 17 records of 12 bytes {ptr, ptr, u32 duration} + zero end record | evidence: 0x080BCCD4 stores it at proc +0x2C; 0x080BCE00 advances +0xC; 0x080BD570 counts the 2 pointers; 0x080BCD12 ends on [+8] == 0
+0x08CF0CD0 22140 copy: multiboot program image (starts with ARM branch + GBA cartridge header: title 'FIREEMBLEM6', code 'AFEJ01'), sent over the link cable | evidence: 0x0804334A stores start 0x08CF0CD0 to 0x030046B0 and size 0x08CF634C-0x08CF0CD0 = 0x567C to 0x0300474C; note the current build/rommap.json already maps 0x08CF0CD0 22140 as 'copy' (the batch run was 196 bytes)

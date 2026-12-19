@@ -17,6 +17,7 @@ Usage:
 
 import argparse
 import collections
+import json
 import os
 import struct
 import sys
@@ -36,6 +37,10 @@ BLOCK_WORDS = 16  # addresses looked at in an event block
 # asset-table entries 248-291 point into one block (0x08CE78C8-0x08CED678) that event scripts
 # tile exactly: the scenes played on the world map between chapters
 SCENE_ASSETS = range(248, 292)
+# functions that run the event script passed in r0: every constant argument of theirs found by
+# tools/callargs.py reads as a script (0x0800AF5C: 20 of 20, 0x0800AF74: 4, 0x0803DDF4: 2)
+SCRIPT_RUNNERS = (0x0800AF5C, 0x0800AF74, 0x0803DDF4)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_FILL = 4096  # largest gap between two event objects that fill() tries to tile
 
 
@@ -130,6 +135,11 @@ class Events:
                     todo.append(p)
         for k in SCENE_ASSETS:
             todo.append(self.w(ASSETS + 4 * k))
+        path = os.path.join(ROOT, "build", "callargs.json")
+        if os.path.exists(path):
+            for _, target, args in json.load(open(path, encoding="utf-8")):
+                if target in SCRIPT_RUNNERS and args[0]:
+                    todo.append(args[0])
         self.follow(todo)
         self.fill()
         return self.objects

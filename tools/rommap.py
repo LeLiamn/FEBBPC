@@ -20,6 +20,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import effects  # noqa: E402
 import events  # noqa: E402
 import gbacomp  # noqa: E402
 import objects  # noqa: E402
@@ -293,36 +294,24 @@ def main():
                     break
         i = j
 
-    # battle effect frame lists: 0x080506E4 steps through 4-byte entries {s16 frame,
-    # u16 duration}; frame -1, -4, -5, -6 end the list, -2 loops to its start, -3 goes back one
-    # entry. Its 86 callers all sit in 0x0804F4B8-0x0806A86C; the lists are the targets of the
-    # literals of that code that read as such a list (frames 0-1023, durations 1-4096).
-    list_ends = (0xFFFF, 0xFFFE, 0xFFFC, 0xFFFB, 0xFFFA)
-
-    def frame_list(a):
+    # battle effects (tools/effects.py): frame lists, one palette or one raw 30x20 tile map per
+    # frame; a data block is kept only if it does not run into another object
+    pad_k = KINDS.index("padding")
+    for a, size, k in effects.regions(rom):
         o = a - ROM_BASE
-        if o & 1:
-            return None
-        p = o
-        for step in range(512):
-            if p + 4 > n:
-                return None
-            f, dur = struct.unpack_from("<HH", rom, p)
-            p += 4
-            if f in list_ends:
-                return p - o if step else None
-            if f != 0xFFFD and (f > 0x3FF or not 1 <= dur <= 0x1000):
-                return None
-        return None
-
-    for lit in cm["lits"]:
-        if not 0x0804F000 <= lit < 0x0806B000:
+        own = KINDS.index(k.split(":")[0])
+        if not k.startswith("script") and any(x not in (0, pad_k, own) for x in kind[o:o + size]):
             continue
-        t = words[(lit - ROM_BASE) // 4]
-        if code_end <= t < ROM_BASE + n and kind[t - ROM_BASE] == 0:
-            size = frame_list(t)
-            if size:
-                mark(t, size, KINDS.index("script"))
+        mark(a, size, own)
+
+    # frame lists also passed in other ways: the literals of the effect code that read as one
+    for lit in cm["lits"]:
+        if effects.CODE[0] <= lit < effects.CODE[1]:
+            t = words[(lit - ROM_BASE) // 4]
+            if code_end <= t < ROM_BASE + n and kind[t - ROM_BASE] == 0:
+                fl = effects.frame_list(rom, t)
+                if fl:
+                    mark(t, fl[0], KINDS.index("script"))
 
     def gaps(min_size=1):
         """Unclassified runs (start, end), as offsets."""
@@ -441,6 +430,30 @@ def main():
         if any(c & 0x8000 for c in cols) or len(set(cols)) < 4:
             continue
         mark(ROM_BASE + i, j - i, KINDS.index("palette"))
+
+    # Thumb-to-ARM veneers: bx pc, nop (0x46C0), then an ARM branch (0xEAxxxxxx); the code map
+    # only follows the bx pc
+    code_k = KINDS.index("code")
+    for o in range(0, code_end - ROM_BASE, 4):
+        if (rom[o:o + 4] == b"\x78\x47\xc0\x46" and rom[o + 7] == 0xEA
+                and kind[o] == code_k and not kind[o + 2]):
+            mark(ROM_BASE + o + 2, 6, code_k)
+
+    # address lists: a gap of 16+ bytes whose words (from the first 4-byte boundary, up to 3
+    # bytes left over) are all EWRAM, IWRAM or ROM addresses, at least half of them RAM ones
+    # (e.g. 0x080C5830, 0x080C5CC8: lists of variable addresses nothing reads)
+    def is_addr(v):
+        return (0x02000000 <= v < 0x02040000 or 0x03000000 <= v < 0x03008000
+                or ROM_BASE <= v < ROM_BASE + n)
+
+    for i, j in list(gaps(16)):
+        p = (i + 3) & ~3
+        cnt = (j - p) // 4
+        if cnt < 4 or any(rom[p + 4 * cnt:j]) or any(rom[i:p]):
+            continue
+        ws = struct.unpack_from("<%dI" % cnt, rom, p)
+        if all(is_addr(v) for v in ws) and 2 * sum(v < ROM_BASE for v in ws) >= cnt:
+            mark(ROM_BASE + i, j - i, KINDS.index("pointers"))
 
     # alignment: 1-3 zero bytes between two known objects, ending on a 4-byte boundary
     i = 0

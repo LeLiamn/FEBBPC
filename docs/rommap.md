@@ -59,6 +59,14 @@ py tools/extract.py rom/<image>.gba        # optional: writes extracted/us/ (nev
    - **Records half read**: pieces of one size (64 bytes at most) that come back at a constant
      period between pointer runs, 3 times or more, are the other fields of the same records.
    - **Alignment**: 1-3 zero bytes between two known objects, ending on a 4-byte boundary.
+   - **Objects identified one by one** (`tools/found.txt`, loaded by `tools/rodata.py`): each
+     line gives an address, a size, a kind and the evidence (the code that reads the object
+     and how its size follows). Most come from reading the code behind each remaining literal;
+     they include missed leaf functions, sprite definitions, tables walked to an end marker,
+     strings and palettes.
+   - **Battle effects** (`tools/effects.py`): each effect's creating function, task script and
+     per-frame handler are followed; per-frame palettes and raw 30x20 tile maps are sized from
+     the frame list's highest frame.
    - **Fixed blocks** (`tools/rodata.py`): blocks whose address and size come from the code
      that reads them, e.g. the 192 icons at `0x080C5EA4` (`0x08004DEC`: `+ 128 * icon`) and
      the sine table at `0x080C5A48`.
