@@ -155,8 +155,33 @@ def chapter_regions(rom):
     return regs
 
 
+# battle tables with a debug name (12 bytes) per record, after an 8-byte header (record count,
+# then a size); the stride is in the code that indexes them:
+#   0x08E00008 x32 (0x08054A8C: lsls #5) battle animations: +0xC table of 12 section offsets
+#     (0x60 bytes with the zero words after them), +0x10..+0x1C LZ77 streams
+#   0x08FC0008 x24 (0x0804D0B8: x3, lsls #3) battle backgrounds: +0xC LZ77 tiles, +0x10
+#     32-byte palette
+#   0x08FD8008 x16 (0x08054C3C: lsls #4) battle palettes per character: +0xC LZ77 stream
+NAMED = [
+    (0x08E00008, 32, {0xC: 0x60}),
+    (0x08FC0008, 24, {0x10: 0x20}),
+    (0x08FD8008, 16, {}),
+]
+
+
+def named_regions(rom):
+    regs = []
+    for base, stride, subs in NAMED:
+        count = u32(rom, base - 8)
+        regs.append((base - 8, 8 + stride * count, "table: battle (named records)"))
+        for i in range(count):
+            for field, size in subs.items():
+                regs.append((u32(rom, base + stride * i + field), size, "table: battle sub-record"))
+    return regs
+
+
 def regions(rom):
-    return read(rom)[1] + chapter_regions(rom)
+    return read(rom)[1] + chapter_regions(rom) + named_regions(rom)
 
 
 def main():

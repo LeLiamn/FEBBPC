@@ -91,7 +91,11 @@ tables read in the code):
 - **Unused space.** `0x08D00000`-`0x08E00000` (1 MB, on a megabyte boundary) repeats a 16 KB
   pattern: 96% of its bytes equal the byte 16 KB later, mostly `0x00`/`0xFF` with flipped bits,
   and no code or table points into it. The same pattern fills 66 KB near the end of the ROM.
-  It is filler left in free space, not game data.
+  It is filler left in free space, not game data. After `0x08F00000` the same filler shows
+  up with more bits flipped, between real streams and tables: unreferenced runs of 1 KB or
+  more where 90% of the bytes are near `0x00`/`0xFF`, and unreferenced runs of 256 bytes or
+  more that differ from the 16 KB pattern by under 2.5 bits per byte on average, are counted
+  as unused (real data, packed or not, differs by about 4 bits per byte).
 
 ### What is left (0.9 MB)
 

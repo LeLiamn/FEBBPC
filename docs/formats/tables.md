@@ -62,3 +62,23 @@ The bytes at `+0x04`-`+0x0B` and `+0x78` are indexes into the **chapter asset ta
 | `+0x0A` | `0x0802D34E` | palette animations: 8-byte entries (colours address, duration, colour count, first colour), ending with a zero entry |
 | `+0x0B` | `0x080315A0` | map changes: 12-byte records (id, x, y, width, height, 3 bytes, tile entries address), ending with id `0xFF`; `width * height` 16-bit entries each |
 | `+0x78` | `0x080315BC` | to read next |
+
+## Battle tables with debug names
+
+Three tables used by the battle code start with an 8-byte header (record count, then a size)
+and give each record a 12-byte debug name in romanized Japanese or English (`erlm_sw1`,
+`heichi1`, `lin`). They were found by searching for code literals that point at a short
+lowercase name with a small count 8 bytes before it. The stride comes from the code that
+indexes each table.
+
+| Table | Records | Stride | Reader | Fields |
+|---|---:|---:|---|---|
+| `0x08E00008` battle animations | 162 | 32 | `0x08054A8C` (`lsls #5`) | `+0xC` table of 12 section offsets (indexed by a mode byte times 4; `0x60` bytes with the zero words after them, shorter when a stream follows sooner), `+0x10`-`+0x1C` LZ77 streams |
+| `0x08FC0008` battle backgrounds | 106 | 24 | `0x0804D0B8` (×3, `lsls #3`) | `+0xC` LZ77 tiles, `+0x10` 32-byte palette |
+| `0x08FD8008` battle palettes per character | 120 | 16 | `0x08054C3C` (`lsls #4`) | `+0xC` LZ77 stream of 160 bytes (5 palettes), unpacked by `0x080BFA28` |
+
+The 32-byte palettes of the backgrounds sit just before the next LZ77 stream in 105 of 106
+cases. The second header word is not used by these readers.
+
+The battle palette table sat inside the near-uniform filler after `0x08F00000`. Once it was
+counted, the filler around it was recognised too.

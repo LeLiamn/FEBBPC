@@ -32,6 +32,9 @@
 
 ## Counts
 
+The opcode table (232 Å~ 8 bytes) and the condition type table (17 Å~ 8 bytes) are counted as
+tables.
+
 | Object | Count | Bytes |
 |---|---:|---:|
 | Condition lists | 217 | 21,328 |

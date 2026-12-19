@@ -188,7 +188,9 @@ class Events:
 
 
 def regions(rom):
-    return [(a, s, k) for a, (s, k) in sorted(Events(rom).run().items())]
+    tables = [(OPCODES, 8 * N_OPS, "table: event opcodes"),
+              (COND_TYPES, 8 * N_COND, "table: event condition types")]
+    return tables + [(a, s, k) for a, (s, k) in sorted(Events(rom).run().items())]
 
 
 def main():

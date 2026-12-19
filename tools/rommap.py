@@ -196,12 +196,19 @@ def main():
         j = i
         while j < n and not kind[j]:
             j += 1
-        if j - i >= 1024:
+        k = bisect.bisect_left(real, ROM_BASE + i)
+        pointed = k < len(real) and real[k] < ROM_BASE + j
+        if j - i >= 1024 and not pointed:
             near = sum(1 for b in rom[i:j] if popcount[b] >= 7 or popcount[b] <= 1)
-            k = bisect.bisect_left(real, ROM_BASE + i)
-            pointed = k < len(real) and real[k] < ROM_BASE + j
-            if near >= 0.9 * (j - i) and not pointed:
+            if near >= 0.9 * (j - i):
                 mark(ROM_BASE + i, j - i, KINDS.index("unused"))
+        # the same filler with more bits flipped: after 0x08F00000, unreferenced runs of 256+
+        # bytes that differ from the 16 KB pattern by under 2.5 bits per byte on average (real
+        # data, packed or not, is near 4)
+        if (j - i >= 256 and not pointed and i >= 0xF00000 and not kind[i]
+                and sum(popcount[b ^ pattern[o % 0x4000]] for o, b in enumerate(rom[i:j], i))
+                < 2.5 * (j - i)):
+            mark(ROM_BASE + i, j - i, KINDS.index("unused"))
         i = j
 
     # runs
