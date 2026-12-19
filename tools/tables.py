@@ -298,6 +298,23 @@ LOOPED = [
 MENUS = [(0x08B94600, 36, 129, "table: menu commands"), (0x08B95824, 36, 21, "table: menus")]
 
 
+# Scene records: 8 rows of 44 bytes at 0x08CEED60 (read at 0x080BA054 and 0x080BA2B8): 7 LZ77
+# streams, then 4 tile maps with a header (width-1, height-1), each 0x204 bytes apart.
+SCENE_ROWS = (0x08CEED60, 44, 8)
+
+
+def scene_regions(rom):
+    base, stride, count = SCENE_ROWS
+    regs = []
+    for r in range(count):
+        for f in range(7, 11):
+            a = u32(rom, base + stride * r + 4 * f)
+            if a:
+                o = a - ROM_BASE
+                regs.append((a, 2 + 2 * (rom[o] + 1) * (rom[o + 1] + 1), "tilemap: scene"))
+    return regs
+
+
 def looped_regions(rom):
     regs = [(base, stride * count, kind) for base, stride, count, kind in MENUS]
     for base, stride, count, kind in LOOPED:
@@ -315,7 +332,7 @@ def looped_regions(rom):
 
 def regions(rom):
     return (read(rom)[1] + chapter_regions(rom) + named_regions(rom) + portrait_regions(rom)
-            + debug_regions(rom) + looped_regions(rom))
+            + debug_regions(rom) + looped_regions(rom) + scene_regions(rom))
 
 
 def main():
