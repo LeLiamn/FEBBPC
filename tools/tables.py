@@ -237,8 +237,72 @@ def portrait_regions(rom):
     return regs
 
 
+# A debug table nothing points at: 253 records (as many as characters) of 12 bytes
+# {number, class name, character name}, the names being ASCII strings ("FIGHTER", "ELIWOD"),
+# 4-byte aligned, at 0x083B7F4C-0x083B8A88. Before it, 0x08C97E90-0x08C97F3C holds class lists
+# (bytes ending with 0): items point at some (+0x10), a pointer table in the code at
+# 0x08027500 at others.
+DEBUG_NAMES = (0x08C97F3C, 12, 253)
+CLASS_LISTS = (0x08C97E90, 0x08C97F3C)
+
+
+def debug_regions(rom):
+    base, stride, count = DEBUG_NAMES
+    regs = [(base, stride * count, "table: debug unit names")]
+    for i in range(count):
+        for f in (4, 8):
+            a = u32(rom, base + stride * i + f)
+            regs.append((a, (cstring_size(rom, a) + 3) & ~3, "text: debug name"))
+    a, end = CLASS_LISTS
+    while a < end:
+        n = sub_size(rom, a, "bytelist")
+        regs.append((a, min(n, end - a), "table: class list"))
+        a += n
+    return regs
+
+
+# Record tables read by a loop in the code: (address, record size, count or end rule, kind).
+# The end rule ("u16", v) or ("u8", v) ends the table with the record whose first field is v,
+# that record included; ("u8", v, offset) looks at the byte at that offset instead.
+#   0x08C99700: 0x08024D76 masks the index with 0x7F and loads record * 8: {u16, u16, LZ77}; 88
+#     records with a valid stream
+#   0x08C999C0: 0x0806B9C8 walks 16-byte records until a first u16 of 0xFFFF
+#   0x08C9A1C0: 0x0802699C walks 8-byte records until a first byte of 0
+LOOPED = [
+    (0x08C99700, 8, 88, "table: records (8 bytes, stream)"),
+    (0x08C999C0, 16, ("u16", 0xFFFF), "table: records (16 bytes)"),
+    (0x08C9A1C0, 8, ("u8", 0), "table: records (8 bytes)"),
+    # quote tables (unit, chapter or 0x43 for any, ..., text): 0x08079320 and 0x080793B0
+    # walk 12-byte records, 0x08079368 16-byte ones, until a first byte of 0; 0x080792EC walks
+    # 16-byte records until a byte of 0 at +1; 0x08078A98 20-byte records until a first 0
+    (0x08C9EAF4, 12, ("u8", 0), "table: quotes"),
+    (0x08C9F130, 12, ("u8", 0), "table: quotes"),
+    (0x08C9F16C, 12, ("u8", 0), "table: quotes"),
+    (0x08C9F22C, 12, ("u8", 0), "table: quotes"),
+    (0x08C9F2EC, 16, ("u8", 0), "table: quotes"),
+    (0x08C9EDA0, 16, ("u8", 0, 1), "table: quotes"),
+    (0x08C9F9F4, 20, ("u8", 0), "table: quotes"),
+]
+
+
+def looped_regions(rom):
+    regs = []
+    for base, stride, count, kind in LOOPED:
+        if isinstance(count, tuple):
+            fmt, end = count[:2]
+            field = count[2] if len(count) > 2 else 0
+            n = 0
+            while struct.unpack_from("<H" if fmt == "u16" else "<B", rom,
+                                     base + stride * n + field - ROM_BASE)[0] != end:
+                n += 1
+            count = n + 1
+        regs.append((base, stride * count, kind))
+    return regs
+
+
 def regions(rom):
-    return read(rom)[1] + chapter_regions(rom) + named_regions(rom) + portrait_regions(rom)
+    return (read(rom)[1] + chapter_regions(rom) + named_regions(rom) + portrait_regions(rom)
+            + debug_regions(rom) + looped_regions(rom))
 
 
 def main():

@@ -332,6 +332,85 @@ def main():
     fill_chain(lambda a: objects.script_size(rom, a), KINDS.index("script"),
                KINDS.index("script"), 16)
 
+    # compact sprite animations nothing points at: any 4-aligned start inside a gap where the
+    # strict reader (sprites.Packed: every frame, script and frame number checked) reads an
+    # animation of 64+ bytes that stays inside the gap
+    packed = sprites.Packed(rom)
+    for i, j in list(gaps(64)):
+        p = (i + 3) & ~3
+        while p + 8 <= j:
+            size = packed.read(ROM_BASE + p)
+            if size and size >= 64 and p + size <= j:
+                mark(ROM_BASE + p, size, KINDS.index("sprite"))
+                p = (p + size + 3) & ~3
+                continue
+            p += 4
+
+    # records half read: unclassified pieces of one size (64 bytes at most) that come back at a
+    # constant period between pointer runs, 3+ times, are the other fields of the records
+    def run_list():
+        out, i = [], 0
+        while i < n:
+            j = i
+            while j < n and kind[j] == kind[i]:
+                j += 1
+            out.append((i, j - i, kind[i]))
+            i = j
+        return out
+
+    rl = run_list()
+    ptr_k = KINDS.index("pointers")
+    i = 0
+    while i + 2 < len(rl):
+        o, size, k = rl[i]
+        if k or size > 64 or rl[i + 1][2] != ptr_k:
+            i += 1
+            continue
+        period = rl[i + 2][0] - o
+        j = i
+        while (j + 2 < len(rl) and rl[j][2] == 0 and rl[j][1] == size and rl[j + 1][2] == ptr_k
+               and rl[j + 2][0] - rl[j][0] == period):
+            j += 2
+        if (j - i) // 2 >= 3:
+            for q in range(i, j, 2):
+                mark(ROM_BASE + rl[q][0], size, KINDS.index("table"))
+            i = j
+        else:
+            i += 1
+
+    # voice group entries past the highest one a song uses (sound.py reads up to that one):
+    # 12-byte entries {type, key, ..., address or square wave settings, ADSR} that fill a gap
+    # next to sound data exactly. Types with a sample or a sub-table need a ROM address.
+    def voice_entry(a):
+        o = a - ROM_BASE
+        if o + 12 > n:
+            return None
+        t = rom[o]
+        ptr = struct.unpack_from("<I", rom, o + 4)[0]
+        if t in (0x00, 0x08, 0x10, 0x18, 0x03, 0x0B, 0x40, 0x80):
+            return 12 if ROM_BASE <= ptr < ROM_BASE + n else None
+        if t in (0x01, 0x02, 0x04, 0x09, 0x0A, 0x0C):
+            return 12
+        return None
+
+    fill_chain(voice_entry, KINDS.index("sound"), KINDS.index("sound"), 12)
+
+    # palettes nothing points at: a gap of whole 32-byte palettes between two graphics objects
+    # (packed graphics, palette, tiles, tile map or padding on both sides), every colour with
+    # bit 15 clear and at least 4 different colours. Odd bytes have bit 7 clear once in two;
+    # 16 colours in a row with it clear happen by chance once in 65,536.
+    gfx = set(KINDS.index(k) for k in ("compressed", "palette", "graphics", "tilemap",
+                                       "padding"))
+    for i, j in list(gaps(32)):
+        if i & 1 or (j - i) % 32 or not i or j >= n:
+            continue
+        if kind[i - 1] not in gfx or kind[j] not in gfx:
+            continue
+        cols = struct.unpack_from("<%dH" % ((j - i) // 2), rom, i)
+        if any(c & 0x8000 for c in cols) or len(set(cols)) < 4:
+            continue
+        mark(ROM_BASE + i, j - i, KINDS.index("palette"))
+
     # alignment: 1-3 zero bytes between two known objects, ending on a 4-byte boundary
     i = 0
     while i < n:

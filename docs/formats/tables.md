@@ -82,3 +82,53 @@ cases. The second header word is not used by these readers.
 
 The battle palette table sat inside the near-uniform filler after `0x08F00000`. Once it was
 counted, the filler around it was recognised too.
+
+## Portraits
+
+`0x08006B20` returns `0x08C96584 + 28 * id`. Id 0 is not a record (its bytes belong to what
+comes before); ids 1-228 are. Each record:
+
+| Offset | Field |
+|---|---|
+| `+0x00` | LZ77 portrait tiles, or 0 |
+| `+0x04` | LZ77 mini portrait, or 0 |
+| `+0x08` | 32-byte palette |
+| `+0x0C` | `0x600` bytes of raw tiles (mouth and eye frames), or 0 |
+| `+0x10` | LZ77 class card image, used when `+0x00` is 0 (33 records) |
+| `+0x14` | 4 bytes: mouth x, y, eye x, y |
+| `+0x18` | u32 flags |
+
+The size of the mouth frames comes from the layout: every block runs `0x600` bytes up to the
+next object. The palettes and mouth frames account for most of the zero-filled "padding" and
+unknown runs that used to sit between the portrait streams.
+
+## Tables walked by a loop
+
+These tables have no count: the code walks them until an end record.
+
+| Table | Record | End | Reader |
+|---|---:|---|---|
+| `0x08C99700` {u16, u16, LZ77} | 8 | 88 records (index masked with `0x7F`) | `0x08024D76` |
+| `0x08C999C0` | 16 | first u16 = `0xFFFF` | `0x0806B9C8` |
+| `0x08C9A1C0` | 8 | first byte = 0 | `0x0802699C` |
+| `0x08C9EAF4`, `0x08C9F130` quotes | 12 | first byte = 0 | `0x08079320` |
+| `0x08C9F16C`, `0x08C9F22C` quotes | 12 | first byte = 0 | `0x080793B0` |
+| `0x08C9F2EC` quotes | 16 | first byte = 0 | `0x08079368` |
+| `0x08C9EDA0` quotes | 16 | byte at `+1` = 0 | `0x080792EC` |
+| `0x08C9F9F4` quotes | 20 | first byte = 0 | `0x08078A98` |
+
+The quote records start with a unit, then a chapter (`0x43` matches any chapter, compared at
+`0x08079302`), and hold text numbers and event addresses. Each table ends where the next one
+starts.
+
+## Other tables
+
+- **Unused tile animation tables.** Tile animation tables of the chapter format (8-byte
+  entries {duration, size, tiles}, ending with a zero entry) also sit unreferenced right after
+  the used ones (`0x08B95E90`, `0x08B95F18`). After each table the reader tries to read another
+  one: at least 2 entries, sizes a whole number of tiles, tiles 4-aligned in ROM.
+- **Debug unit names** at `0x08C97F3C`: 253 records (as many as characters) of 12 bytes
+  {number, class name, character name}. The names are 4-byte aligned ASCII strings at
+  `0x083B7F4C`-`0x083B8A88` ("FIGHTER", "ELIWOD"). Nothing points at the table.
+- **Class lists** at `0x08C97E90`-`0x08C97F3C`: bytes ending with 0. Items point at some
+  (`+0x10`, compared at `0x08016864`), a pointer table in the code at `0x08027500` at others.

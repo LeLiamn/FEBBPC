@@ -23,6 +23,10 @@ BLOCKS = [
     # sine table: 320 signed 16-bit values (4096 = 1.0), a full turn plus a quarter so that
     # 0x080C5AC8 (= +0x80, 64 entries on) reads as a cosine table
     (0x080C5A48, 320 * 2, "table: sine"),
+    # a leftover program, not part of the game: ARM branch vectors at its start, Thumb and ARM
+    # code, and 188 words pointing into 0x09FE0000-0x09FEFFFF (where it was linked; this ROM
+    # ends at 0x08FFFFFF). Nothing in the game points at it; it ends with the last such word.
+    (0x08FE0000, 0x3090, "unused: leftover program linked at 0x09FE0000"),
 ]
 
 

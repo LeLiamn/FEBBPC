@@ -16,6 +16,8 @@ compact animations (59.5 KB, see the last section).
     4 waits, 5 plays a sound, 6 shows a frame with its tiles (two more words).
 - `0x08006850` draws a frame: if the top half of the first word is `0xFFFF`, the low half
   counts 12-byte affine entries; then come 12-byte sprite entries until a word equal to 1.
+  That end mark is itself a whole 12-byte entry (1, 0, 0) in 2,207 of 2,221 frames, so the
+  frame size includes it.
 
 A script is kept only if every frame it shows reads as a frame. Scripts are looked for at
 every address stored in the ROM or inside decompressed streams.
@@ -45,3 +47,12 @@ Both tables end where the first thing they point at starts. An animation is kept
 - the whole object stays under 64 KB.
 
 Animations are looked for at every address stored in the ROM.
+
+## Objects nothing points at
+
+Unused frames and compact animations sit between the used ones. `tools/rommap.py` counts:
+
+- frames that fill a gap next to a sprite object exactly (17 KB, e.g. 42 frames at
+  `0x08BBC700`);
+- compact animations that the strict reader above reads at any 4-aligned start inside a gap
+  (8 animations, 7.9 KB, e.g. `0x083EEB7C`).
