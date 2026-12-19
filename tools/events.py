@@ -33,6 +33,10 @@ LABEL = 0x44
 # (tables.md) and the second a class number
 UNIT_OPS = (0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38)
 BLOCK_WORDS = 16  # addresses looked at in an event block
+# asset-table entries 248-291 point into one block (0x08CE78C8-0x08CED678) that event scripts
+# tile exactly: the scenes played on the world map between chapters
+SCENE_ASSETS = range(248, 292)
+MAX_FILL = 4096  # largest gap between two event objects that fill() tries to tile
 
 
 class Events:
@@ -41,6 +45,7 @@ class Events:
         self.cond_size = [self.w(COND_TYPES + 8 * i + 4) for i in range(N_COND)]
         self.op_size = [self.w(OPCODES + 8 * i + 4) for i in range(N_OPS)]
         self.objects = {}
+        self.seen = set()
 
     def w(self, a):
         return struct.unpack_from("<I", self.rom, a - ROM_BASE)[0]
@@ -123,8 +128,39 @@ class Events:
                             todo.append(self.w(e + 4 * q))
                 else:
                     todo.append(p)
+        for k in SCENE_ASSETS:
+            todo.append(self.w(ASSETS + 4 * k))
+        self.follow(todo)
+        self.fill()
+        return self.objects
+
+    def fill(self):
+        """Read the gaps between two event objects that a chain of scripts fills exactly."""
+        found = True
+        while found:
+            found = False
+            objs = sorted(self.objects.items())
+            for (a, (s, _)), (b, _) in zip(objs, objs[1:]):
+                p = a + s
+                if p >= b or b - p > MAX_FILL:
+                    continue
+                chain = []
+                while p < b:
+                    n = self.script(p)
+                    if not n:
+                        break
+                    chain.append(p)
+                    p += n
+                # a gap of zero words reads as empty scripts: leave it to the padding pass
+                if p == b and any(self.rom[a + s - ROM_BASE:b - ROM_BASE]):
+                    self.follow(chain)
+                    found = True
+                    break
+
+    def follow(self, todo):
+        """Read the scripts in todo and the scripts and unit groups their arguments point at."""
         # scripts, and the scripts their arguments point at
-        seen = set()
+        seen = self.seen
         while todo:
             a = todo.pop()
             if a in seen:
@@ -149,7 +185,6 @@ class Events:
                     elif not v & 3 and v not in seen:
                         todo.append(v)
                 p += 4 * n
-        return self.objects
 
 
 def regions(rom):

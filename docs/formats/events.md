@@ -20,13 +20,23 @@
   all-zero record. The first byte of a record is a character number and the second a class
   number ([tables.md](tables.md)); the reader checks both ranges.
 
+- **World map scenes**: entries 248-291 of the chapter asset table point into one block
+  (`0x08CE78C8`-`0x08CED678`). Read as event scripts with the same opcode table, the 44
+  scripts and two unreferenced ones (reached from inside other scripts) tile the block exactly,
+  with no gap. The code that picks these entries has not been found yet.
+- **Gaps**: once the scripts above are read, a gap of at most 4 KB between two event objects
+  that a chain of scripts fills exactly, byte for byte, is read as those scripts (and the unit
+  groups they point at). Gaps made only of zero words are left to the padding pass: zero is
+  opcode 0, so they would read as empty scripts. Most scripts found this way are short
+  "load a unit group, wait, end" scripts (opcodes `0x32`, `0x3B`, `0`).
+
 ## Counts
 
 | Object | Count | Bytes |
 |---|---:|---:|
 | Condition lists | 217 | 21,328 |
-| Event scripts | 880 | 95,688 |
-| Unit groups | 712 | 56,880 |
+| Event scripts | 1,702 | 142,992 |
+| Unit groups | 845 | 97,568 |
 
 Not read yet: the byte sequences passed to opcodes `0x25`, `0x28`, `0x2B`, `0x2C` (they look
 like movement steps) and the text-number lists in front of some scripts (opcodes

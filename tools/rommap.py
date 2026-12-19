@@ -23,6 +23,7 @@ import events  # noqa: E402
 import gbacomp  # noqa: E402
 import objects  # noqa: E402
 import sound  # noqa: E402
+import screens  # noqa: E402
 import sprites  # noqa: E402
 import tables as record_tables  # noqa: E402
 import text  # noqa: E402
@@ -89,7 +90,7 @@ def main():
 
     # formats read by a checked decoder (docs/formats/)
     known = (text.regions(rom) + sound.regions(rom) + objects.regions(rom) + record_tables.regions(rom)
-             + events.regions(rom) + sprites.regions(rom))
+             + events.regions(rom) + sprites.regions(rom) + screens.regions(rom))
     for a, size, k in known:
         mark(a, size, KINDS.index(k.split(":")[0]))
 
