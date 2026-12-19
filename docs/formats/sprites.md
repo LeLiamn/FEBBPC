@@ -1,6 +1,7 @@
 # Sprite animations (USA)
 
-`tools/sprites.py` reads them. 213 animation scripts and 2,221 frames (196 KB).
+`tools/sprites.py` reads them: 213 animation scripts and 2,221 frames (196 KB), and 130
+compact animations (59.5 KB, see the last section).
 
 ## How it was found
 
@@ -18,3 +19,29 @@
 
 A script is kept only if every frame it shows reads as a frame. Scripts are looked for at
 every address stored in the ROM or inside decompressed streams.
+
+## Compact animations
+
+A second animation format, with 16-bit offsets. 130 animations (59.5 KB).
+
+- `0x0801245C` passes an address in r0 to `0x08011FC4`, which creates an animation object;
+  `0x080123C0` reads the header and `0x08012084` runs the animation. `tools/callargs.py` gives
+  21 addresses passed to `0x0801245C` and `0x08011FC4`, and all of them read.
+- All offsets are 16-bit:
+  - `+0` is the offset of the frame table F and `+2` the offset of the animation table A,
+    both from the start;
+  - A holds the offsets of the scripts, from A; F holds the offsets of the frames, from F.
+- A script is a list of 4-byte steps {duration, frame number}. A duration of 0 is a command:
+  frame 0 stops (the step is not left), 1 ends (`0x08011FEC`), `0xFFFF` loops to the start.
+- A frame is a count of sprites, then 6 bytes per sprite (OAM attributes 0-2). A count of 0 is
+  an empty frame. If bit 15 of the count is set, its low bits count 6-byte affine entries; the
+  sprite count follows them (`0x08012150`: `(count & 0x7FFF) * 6 + 2`).
+
+Both tables end where the first thing they point at starts. An animation is kept only if:
+
+- every frame reads;
+- every script ends with a command;
+- every frame number used by a script is in the frame table;
+- the whole object stays under 64 KB.
+
+Animations are looked for at every address stored in the ROM.

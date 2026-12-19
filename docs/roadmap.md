@@ -25,7 +25,11 @@ State on 2026-12-18. Update this page as steps are done.
 2. **Dump the Japanese and European cartridges**, identify them with `rom_info.py`, and fill
    [rom.md](rom.md).
 3. **Identify the compiler from the code**: Thumb prologue and epilogue shapes, register use,
-   literal pools, interworking stubs. Write it up in `docs/code.md`.
+   literal pools, interworking stubs. Write it up in `docs/code.md`. Seen so far: most
+   functions are optimized, but some are not. For example `0x08074554` stores every argument
+   to a stack frame addressed through `r7` (`add r7, sp, #8`) and reloads it before each use,
+   the shape of an unoptimized build. Some files were built with other flags, and each will
+   have to be matched with its own.
 4. **Build agbcc locally** in `compilers/` (never committed), and set up a script that compiles
    one function and compares it with the ROM bytes, from the start (the lesson from SW2EPC).
 5. **Data:** link graphics to palettes and loaders, decode the sound (driver, samples, songs),

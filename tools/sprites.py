@@ -94,6 +94,89 @@ class Sprites:
         return None
 
 
+class Packed:
+    """The second, compact animation format (docs/formats/sprites.md, "Compact animations").
+
+    0x08011FC4 starts one with a data address; 0x080123C0 reads the header and 0x08012084 runs
+    it. All offsets are 16-bit and relative:
+      +0 offset of the frame table F, +2 offset of the animation table A (from the start);
+      A: offsets of the scripts, from A; F: offsets of the frames, from F;
+      script: 4-byte steps {duration, frame number}; duration 0 is a command: frame 0 stops,
+      1 ends, 0xFFFF loops to the start;
+      frame: count of sprites (0 for an empty frame), then 6 bytes per sprite (OAM attributes
+      0-2); if bit 15 of the count is set, its low bits count 6-byte affine entries placed before the sprite count.
+    """
+
+    def __init__(self, rom):
+        self.rom = rom
+        self.n = len(rom)
+
+    def h(self, a):
+        return struct.unpack_from("<H", self.rom, a - ROM_BASE)[0]
+
+    def data(self, a):
+        return CODE_END <= a < ROM_BASE + self.n - 2
+
+    def frame_end(self, p):
+        if not self.data(p):
+            return None
+        c = self.h(p)
+        if c & 0x8000:
+            p += 2 + 6 * (c & 0x7FFF)
+            if not self.data(p):
+                return None
+            c = self.h(p)
+        if c > 128:  # 0 is an empty frame
+            return None
+        return p + 2 + 6 * c
+
+    def read(self, a):
+        """Return the size in bytes, or None."""
+        if a & 3 or not self.data(a + 4):
+            return None
+        fo, ao = self.h(a), self.h(a + 2)
+        if fo < 4 or fo & 1 or ao & 1 or ao == fo or max(fo, ao) > 0x8000:
+            return None
+        F, A = a + fo, a + ao
+        if not self.data(F) or not self.data(A):
+            return None
+        # the tables end where the first thing they point at starts
+        first = min(F + self.h(F), A + self.h(A))
+        nf = (first - F) // 2 if F < first else 0
+        na = (first - A) // 2 if A < first else 0
+        if A > F:
+            nf = min(nf, (A - F) // 2)
+        else:
+            na = min(na, (F - A) // 2)
+        if not 0 < nf <= 1024 or not 0 < na <= 256:
+            return None
+        end = max(F + 2 * nf, A + 2 * na)
+        for i in range(nf):
+            e = self.frame_end(F + self.h(F + 2 * i))
+            if e is None:
+                return None
+            end = max(end, e)
+        for i in range(na):
+            p = A + self.h(A + 2 * i)
+            for _ in range(1024):
+                if not self.data(p + 4):
+                    return None
+                d, f = self.h(p), self.h(p + 2)
+                p += 4
+                if d == 0:
+                    if f in (0, 1, 0xFFFF):
+                        break
+                    return None
+                if f >= nf:
+                    return None
+            else:
+                return None
+            end = max(end, p)
+        if end - a > 0x10000:
+            return None
+        return end - a
+
+
 def regions(rom, seeds=None):
     s = Sprites(rom)
     if seeds is None:
@@ -103,7 +186,12 @@ def regions(rom, seeds=None):
         if os.path.exists(path):
             seeds |= set(int(k) for k in json.load(open(path)))
     out = {}
+    packed = Packed(rom)
     for a in sorted(seeds):
+        size = packed.read(a)
+        if size:
+            out[a] = (size, "sprite: compact animation")
+            continue
         r = s.script(a)
         if not r or not r[1]:
             continue
