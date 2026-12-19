@@ -79,24 +79,24 @@ tables read in the code):
 | Kind | Bytes | Share |
 |---|---:|---:|
 | Header | 192 | 0.0% |
-| Code (Thumb + ARM) | 707,640 | 4.2% |
-| Literal pools | 67,428 | 0.4% |
+| Code (Thumb + ARM) | 719,436 | 4.3% |
+| Literal pools | 67,432 | 0.4% |
 | Switch tables | 11,488 | 0.1% |
-| BIOS-compressed streams (LZ77, RLE) | 7,124,774 | 42.5% |
+| BIOS-compressed streams (LZ77, RLE) | 7,081,980 | 42.2% |
 | Sound ([formats/sound.md](formats/sound.md)) | 4,664,828 | 27.8% |
-| Text ([formats/text.md](formats/text.md)) | 635,507 | 3.8% |
-| Uncompressed tiles (world map, map tile animations, screen streams, portraits, icons) | 949,045 | 5.7% |
-| Sprite animations ([formats/sprites.md](formats/sprites.md)) | 306,070 | 1.8% |
-| Events ([formats/events.md](formats/events.md)) | 260,804 | 1.6% |
-| Tile maps | 226,832 | 1.4% |
-| Tables ([formats/tables.md](formats/tables.md), record lists) | 169,324 | 1.0% |
-| Task scripts and screen streams ([formats/objects.md](formats/objects.md), [formats/screens.md](formats/screens.md)) | 60,780 | 0.4% |
-| Palettes | 61,360 | 0.4% |
-| Plain copies | 2,035 | 0.0% |
-| Pointer tables | 33,692 | 0.2% |
-| Padding | 55,484 | 0.3% |
-| Unused space (filler, a leftover program) | 1,314,022 | 7.8% |
-| Unknown | 125,911 | 0.8% |
+| Text ([formats/text.md](formats/text.md)) | 637,554 | 3.8% |
+| Uncompressed tiles | 962,005 | 5.7% |
+| Sprite animations and definitions ([formats/sprites.md](formats/sprites.md)) | 318,473 | 1.9% |
+| Events ([formats/events.md](formats/events.md)) | 269,934 | 1.6% |
+| Tile maps | 243,895 | 1.5% |
+| Tables | 192,063 | 1.1% |
+| Task scripts, screen streams, frame lists | 67,254 | 0.4% |
+| Palettes | 79,516 | 0.5% |
+| Copies (link cable program, copy queue) | 24,175 | 0.1% |
+| Address tables | 28,747 | 0.2% |
+| Padding | 45,647 | 0.3% |
+| Unused (filler, leftover program, stale copies, unreferenced objects) | 1,362,597 | 8.1% |
+| Unknown | 0 | 0.0% |
 
 ### The code block
 
@@ -138,37 +138,43 @@ tables read in the code):
   (this ROM ends at `0x08FFFFFF`). Nothing in the game points at it: it is not part of the game
   (probably a development tool), and is counted as unused.
 
-### What is left (126 KB, 1,457 runs)
+### Status: every byte classified
 
-Solved since the first pass: the world map tiles and screen tile maps, the map tile animations
-(used and unused tables), the sprite scripts, frames and compact animations, the LZ77 streams
-reached from inside other streams, two link-cable programs, the world map scenes, the screen
-animation streams, the named battle tables, the portraits (`0x08C96584`), the icons, the quote
-tables, a debug table of unit names, record lists cut up by pointer tables, and the unused
-objects found next to used ones.
+Since 2026-12-19 every byte of the ROM has a kind. "Classified" means that each object has an
+address, a size and a kind with a reason recorded (a reader in `tools/`, or a line of
+`tools/found.txt` that names the code that reads it). It does not mean that every field of every
+record is understood.
 
-Still to read (most runs are under 256 bytes). 89 KB of it is reached by something (56 KB by
-a code literal), 37 KB by nothing at all. Most of the reached part belongs to the battle
-effects: each effect task stores its own data in its object (`+0x48` frame list, `+0x4C` and
-`+0x50` tile maps, tiles or palettes) and has its own handler, so each needs its handler read.
-That is best done while decompiling those functions.
+How the last 0.6 MB were found:
 
-- The cluster around `0x08CF7000`-`0x08CFA000` (lists of text numbers, task scripts and records
-  of mixed sizes, nothing points at most of it), and the one around `0x08B90000`.
-- Raw tile map blocks without a header used by battle effects (`0x0826B454`, `0x0826BDB4`,
-  passed by `0x0805D070`): parts of them were taken for pointer runs.
-- The pairs of table `0x08C9D174` (an LZ77 stream and a table of 16-bit offsets,
-  `0x0806D574`), `0x08BB7280` (`0x0806877C`, `0x080591BC`), and the tables around
-  `0x083FC000` that mix RAM and ROM addresses.
-- Event data not read yet: movement step lists (opcodes `0x25`, `0x28`, `0x2B`, `0x2C`) and
-  text lists in front of some scripts.
-- Constant data after the code block (`0x080C5830`-`0x080CD000`): tables of RAM addresses
-  and tiles, each reached from one literal.
-- The meanings of the fields of the record tables (stats, growths...).
+- Readers and rules described above (portraits, quote tables, menus, battle effects, link cable
+  program, unreferenced objects next to used ones).
+- `tools/found.txt`: 2,095 objects identified one by one, by reading the code behind each
+  remaining literal, pointer table or record field. Each line gives its evidence.
+
+What to keep in mind:
+
+- Weaker evidence: in 222 lines of `found.txt` nothing points at the object (unused data:
+  leftover functions, palettes, frames, stale copies); their size comes from their layout and
+  from the objects around them. 16 lines are marked "unproven": the format fits but nothing
+  confirms it (for example the four 128-byte tables of 0/1/2 bytes at `0x0869D3B8`, which look
+  like key-split tables that no voice uses).
+- Two stale copies from an older build sit at the end of the data: `0x08CF6A94`-`0x08CFA1F0`
+  (data of the module at `0x080B6000`, aligned object by object with the live data at
+  `0x08CED564`; the older build lacks one command in each of two task scripts) and
+  `0x08CFA1F0`-`0x08CFFFB4` (link cable program and C library data, relocated by `+0x9520`).
+- Known errors of the automatic rules, which do not change the totals but give some bytes the
+  wrong kind: a 555-byte LZ77 run at `0x081FBF70` is two streams; a few sprite frames start one
+  to three bytes earlier than their run; some event scripts stop at opcode `0x0A` before their
+  real end; tile map entries and pixel rows read as pointers or padding are now corrected only
+  where `found.txt` covers them. `found.txt` lists these in its evidence column.
+- `tools/events.py` does not yet follow the condition table `0x08C9EA2C`, movement step lists
+  and map object lists; `found.txt` covers them for now.
 
 ## Next
 
 - Link the graphics to their palettes and to the code that loads them, to export real images
   instead of grey previews.
-- Read the families above.
+- Turn the families found one by one into readers (event movement lists, map object lists,
+  scene records), and fix the rule errors listed above.
 - Split the code block into modules (`progress/code_map.json`).

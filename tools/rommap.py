@@ -420,7 +420,7 @@ def main():
     # bit 15 clear and at least 4 different colours. Odd bytes have bit 7 clear once in two;
     # 16 colours in a row with it clear happen by chance once in 65,536.
     gfx = set(KINDS.index(k) for k in ("compressed", "palette", "graphics", "tilemap",
-                                       "padding"))
+                                       "padding", "unused"))
     for i, j in list(gaps(32)):
         if i & 1 or (j - i) % 32 or not i or j >= n:
             continue
@@ -455,6 +455,14 @@ def main():
         if all(is_addr(v) for v in ws) and 2 * sum(v < ROM_BASE for v in ws) >= cnt:
             mark(ROM_BASE + i, j - i, KINDS.index("pointers"))
 
+    # list ends: one zero word between two pointer runs ends the pointer list before it (e.g.
+    # the lists at 0x08CE6980-0x08CE6A14)
+    ptr_k = KINDS.index("pointers")
+    for i, j in list(gaps(4)):
+        if (j - i == 4 and not i & 3 and not any(rom[i:j]) and i >= 4 and j < n
+                and kind[i - 1] == ptr_k and kind[j] == ptr_k):
+            mark(ROM_BASE + i, 4, ptr_k)
+
     # alignment: 1-3 zero bytes between two known objects, ending on a 4-byte boundary
     i = 0
     while i < n:
@@ -467,6 +475,16 @@ def main():
         if j - i <= 3 and not j & 3 and j < n and not any(rom[i:j]):
             mark(ROM_BASE + i, j - i, KINDS.index("padding"))
         i = j
+
+    # objects identified one by one from their reading code (tools/found.txt) take precedence
+    # over the guesses of the pointer-run and padding rules: tile map entries such as 0x0854
+    # read as 0x08540854 pointers, zero colours and pixel rows read as padding
+    weak_k = (KINDS.index("pointers"), KINDS.index("padding"))
+    for a, size, k in rodata.found():
+        o, kk = a - ROM_BASE, KINDS.index(k.split(":")[0])
+        for i in range(max(o, 0), min(o + size, n)):
+            if kind[i] in weak_k:
+                kind[i] = kk
 
     # runs
     runs = []
