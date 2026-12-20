@@ -24,8 +24,8 @@ State on 2026-12-18. Update this page as steps are done.
 1. **Check the USA dump against No-Intro** (CRC32 / SHA-1 in [rom.md](rom.md)).
 2. **Dump the Japanese and European cartridges**, identify them with `rom_info.py`, and fill
    [rom.md](rom.md).
-3. **Identify the compiler from the code**: Thumb prologue and epilogue shapes, register use,
-   literal pools, interworking stubs. Write it up in `docs/code.md`. Seen so far: most
+3. **Identify the compiler from the code**: first pass done in [code.md](code.md) (an old GCC
+   Thumb back end, agbcc-like; three unoptimized ranges; a newlib-style C library). Seen so far: most
    functions are optimized, but some are not. For example `0x08074554` stores every argument
    to a stack frame addressed through `r7` (`add r7, sp, #8`) and reloads it before each use,
    the shape of an unoptimized build. Some files were built with other flags, and each will
